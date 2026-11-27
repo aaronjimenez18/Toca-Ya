@@ -16,8 +16,32 @@ import {
 import { useReconocimientoVoz, useVozSintetica } from "@/hooks/useSpeech";
 import type { Cobro } from "@/lib/types";
 
-/** Coloca tu archivo en public/sonidos/pagado.mp3 (o cambia la extensión aquí). */
+/** Archivos en public/sonidos/, servidos desde /sonidos/. */
 const SONIDO_PAGADO = "/sonidos/pagado.mp3";
+const SONIDO_CANCELADO = "/sonidos/pago-cancelado.mp3";
+
+type Filtro = "aceptados" | "pendientes" | "cancelados";
+
+const FILTROS: Array<{
+  id: Filtro;
+  etiqueta: string;
+  estado: Cobro["estado"];
+  punto: string;
+}> = [
+  { id: "aceptados", etiqueta: "Aceptados", estado: "pagado", punto: "bg-verde" },
+  {
+    id: "pendientes",
+    etiqueta: "Pendientes",
+    estado: "pendiente",
+    punto: "bg-maiz",
+  },
+  {
+    id: "cancelados",
+    etiqueta: "Cancelados",
+    estado: "cancelado",
+    punto: "bg-stone-300",
+  },
+];
 
 const ESTILO_ESTADO: Record<Cobro["estado"], string> = {
   pagado: "bg-verde text-white",
@@ -58,20 +82,30 @@ export default function PuestoPage() {
   const [modoManual, setModoManual] = useState(false);
   const [valorManual, setValorManual] = useState("");
   const [origen, setOrigen] = useState("");
+  const [filtro, setFiltro] = useState<Filtro>("aceptados");
 
   const { hablar } = useVozSintetica();
   const inicializadoRef = useRef(false);
   const pagadosVistosRef = useRef<Set<string>>(new Set());
   const audioPagadoRef = useRef<HTMLAudioElement | null>(null);
+  const audioCanceladoRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    const audio = new Audio(SONIDO_PAGADO);
-    audio.preload = "auto";
-    audio.volume = 0.9;
-    audioPagadoRef.current = audio;
+    const pagado = new Audio(SONIDO_PAGADO);
+    pagado.preload = "auto";
+    pagado.volume = 0.9;
+    audioPagadoRef.current = pagado;
+
+    const cancelado = new Audio(SONIDO_CANCELADO);
+    cancelado.preload = "auto";
+    cancelado.volume = 0.9;
+    audioCanceladoRef.current = cancelado;
+
     return () => {
-      audio.pause();
+      pagado.pause();
+      cancelado.pause();
       audioPagadoRef.current = null;
+      audioCanceladoRef.current = null;
     };
   }, []);
 
@@ -100,6 +134,15 @@ export default function PuestoPage() {
     },
     [hablar],
   );
+
+  const reproducirCancelado = useCallback(() => {
+    const audio = audioCanceladoRef.current;
+    if (!audio) return;
+    audio.currentTime = 0;
+    void audio.play().catch(() => {
+      // El navegador puede bloquear el audio; no interrumpimos el cobro.
+    });
+  }, []);
 
   useEffect(() => {
     return suscribirCobros(puesto.id, (nuevos) => {
@@ -134,10 +177,21 @@ export default function PuestoPage() {
   }, []);
 
   const activo = cobros.find((cobro) => cobro.estado === "pendiente") ?? null;
-  const recientes = cobros.slice(0, 6);
   const totalPagado = cobros
     .filter((cobro) => cobro.estado === "pagado")
     .reduce((total, cobro) => total + cobro.monto, 0);
+
+  const conteos: Record<Filtro, number> = {
+    aceptados: cobros.filter((cobro) => cobro.estado === "pagado").length,
+    pendientes: cobros.filter((cobro) => cobro.estado === "pendiente").length,
+    cancelados: cobros.filter((cobro) => cobro.estado === "cancelado").length,
+  };
+
+  const filtroActivo =
+    FILTROS.find((opcion) => opcion.id === filtro) ?? FILTROS[0];
+  const visibles = cobros
+    .filter((cobro) => cobro.estado === filtroActivo.estado)
+    .slice(0, 8);
 
   const crear = useCallback(
     (valor: number) => {
@@ -340,6 +394,7 @@ export default function PuestoPage() {
                   type="button"
                   onClick={() => {
                     cancelarCobro(activo.id);
+                    reproducirCancelado();
                     setMonto(0);
                   }}
                   className="rounded-full border border-tinta/20 px-4 py-2.5 text-sm font-semibold text-stone-500 transition hover:border-chile hover:text-chile"
@@ -351,15 +406,15 @@ export default function PuestoPage() {
           </section>
         )}
 
-        {/* Cobros recientes */}
+        {/* Cobros con pestañas */}
         <section className="tarjeta-artesanal p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-chile" />
-              <h2 className="etiqueta">Cobros recientes</h2>
+              <h2 className="etiqueta">Cobros de hoy</h2>
             </div>
             <span className="rounded-full bg-crema/40 px-3 py-1 text-[11px] font-bold text-tinta">
-              {cobros.length} hoy
+              {cobros.length} en total
             </span>
           </div>
 
@@ -372,50 +427,44 @@ export default function PuestoPage() {
             </span>
           </div>
 
-          {recientes.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-maiz/60 bg-maiz/10 px-4 py-6 text-center text-sm text-stone-600">
-              Aún no hay cobros. Dicta un monto y el mercado empieza a sonar.
+          <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
+            {FILTROS.map((opcion) => {
+              const activa = opcion.id === filtro;
+              return (
+                <button
+                  key={opcion.id}
+                  type="button"
+                  onClick={() => setFiltro(opcion.id)}
+                  className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
+                    activa
+                      ? "border-tinta bg-tinta text-crema"
+                      : "border-tinta/10 bg-crema/30 text-stone-500 hover:border-chile/40 hover:text-tinta"
+                  }`}
+                >
+                  <span className={`h-2 w-2 rounded-full ${opcion.punto}`} />
+                  {opcion.etiqueta}
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                      activa
+                        ? "bg-crema/20 text-crema"
+                        : "bg-card/80 text-stone-500"
+                    }`}
+                  >
+                    {conteos[opcion.id]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {visibles.length === 0 ? (
+            <p className="mt-3 rounded-2xl border border-dashed border-maiz/60 bg-maiz/10 px-4 py-6 text-center text-sm text-stone-600">
+              No hay cobros en {filtroActivo.etiqueta.toLowerCase()}.
             </p>
           ) : (
-            <ul className="mt-4 flex flex-col gap-2">
-              {recientes.map((cobro) => (
-                <li
-                  key={cobro.id}
-                  className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-tinta/10 bg-card/60 py-3 pl-5 pr-3 transition hover:border-chile/40 hover:bg-card"
-                >
-                  <span
-                    className={`absolute inset-y-0 left-0 w-1 ${BARRA_ESTADO[cobro.estado]}`}
-                  />
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full font-display text-base font-semibold ${ICONO_ESTADO[cobro.estado]}`}
-                    >
-                      {cobro.estado === "pagado"
-                        ? "✓"
-                        : cobro.estado === "pendiente"
-                          ? "…"
-                          : "×"}
-                    </span>
-                    <div>
-                      <p
-                        className={`font-display text-lg font-semibold tabular-nums ${MONTO_ESTADO[cobro.estado]}`}
-                      >
-                        {formatearMonto(cobro.monto)}
-                      </p>
-                      <p className="text-[11px] text-stone-400">
-                        {new Date(cobro.creado_en).toLocaleTimeString("es-MX", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${ESTILO_ESTADO[cobro.estado]}`}
-                  >
-                    {ETIQUETA_ESTADO[cobro.estado]}
-                  </span>
-                </li>
+            <ul className="mt-3 flex flex-col gap-2">
+              {visibles.map((cobro) => (
+                <FilaCobro key={cobro.id} cobro={cobro} />
               ))}
             </ul>
           )}
@@ -426,6 +475,45 @@ export default function PuestoPage() {
         </p>
       </main>
     </div>
+  );
+}
+
+function FilaCobro({ cobro }: { cobro: Cobro }) {
+  return (
+    <li className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-tinta/10 bg-card/60 py-3 pl-5 pr-3 transition hover:border-chile/40 hover:bg-card">
+      <span
+        className={`absolute inset-y-0 left-0 w-1 ${BARRA_ESTADO[cobro.estado]}`}
+      />
+      <div className="flex items-center gap-3">
+        <span
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full font-display text-base font-semibold ${ICONO_ESTADO[cobro.estado]}`}
+        >
+          {cobro.estado === "pagado"
+            ? "✓"
+            : cobro.estado === "pendiente"
+              ? "…"
+              : "×"}
+        </span>
+        <div>
+          <p
+            className={`font-display text-lg font-semibold tabular-nums ${MONTO_ESTADO[cobro.estado]}`}
+          >
+            {formatearMonto(cobro.monto)}
+          </p>
+          <p className="text-[11px] text-stone-400">
+            {new Date(cobro.creado_en).toLocaleTimeString("es-MX", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </p>
+        </div>
+      </div>
+      <span
+        className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${ESTILO_ESTADO[cobro.estado]}`}
+      >
+        {ETIQUETA_ESTADO[cobro.estado]}
+      </span>
+    </li>
   );
 }
 
