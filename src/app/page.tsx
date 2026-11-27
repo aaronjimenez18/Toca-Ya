@@ -1,69 +1,303 @@
+import Link from "next/link";
+import { PUESTO_DEMO } from "@/lib/config";
 import Image from "next/image";
+import heroImg from "@/app/assets/images/hero.webp";
+import logoImg from "@/app/assets/images/logo-mark.webp";
+
+const PASOS = [
+  {
+    numero: "01",
+    accion: "Habla",
+    titulo: "El taquero habla",
+    texto:
+      "Manos ocupadas, cero tecleo. Dice “cobra ciento cuarenta y cinco pesos” y el monto aparece al instante.",
+    borde: "border-chile",
+    acento: "text-chile",
+  },
+  {
+    numero: "02",
+    accion: "Toca",
+    titulo: "El cliente toca",
+    texto:
+      "Acerca su celular al sticker NFC o escanea el QR. Sin descargar apps: se abre el cobro CoDi del puesto.",
+    borde: "border-maiz",
+    acento: "text-maiz",
+  },
+  {
+    numero: "03",
+    accion: "Canta",
+    titulo: "La bocina canta",
+    texto:
+      "Cuando llega el webhook de pago, el puesto anuncia en voz alta: “¡Pagado! 145 pesos recibidos”. Cero fraudes.",
+    borde: "border-verde",
+    acento: "text-verde",
+  },
+];
+
+const BENEFICIOS = [
+  {
+    titulo: "Sin comisiones de terminal",
+    texto: "El puesto se queda con lo que vende.",
+    color: "bg-chile",
+    contraste: "text-white",
+  },
+  {
+    titulo: "Sin acceso a la banca del dueño",
+    texto:
+      "El empleado nunca ve saldos ni la app del banco. Solo ve el monto y la confirmación del cobro.",
+    color: "bg-maiz",
+    contraste: "text-tinta",
+  },
+  {
+    titulo: "Trazabilidad real",
+    texto:
+      "Cada cobro queda registrado con monto, hora y transacción de Banxico. Nada de comprobantes falsos.",
+    color: "bg-verde",
+    contraste: "text-white",
+  },
+  {
+    titulo: "Modo contingencia",
+    texto:
+      "Si se cae el internet del mercado, los cobros en efectivo se guardan en local y se genera la bitácora que exige la ley.",
+    color: "bg-cielo",
+    contraste: "text-white",
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="flex min-h-full flex-col">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-6">
+        <Link
+          href="/"
+          aria-label="TocaYa, inicio"
+          className="flex items-center"
+        >
+          <Image
+            src={logoImg}
+            alt="TocaYa"
+            className="h-9 w-auto object-contain"
+          />
+        </Link>
+        <nav className="flex items-center gap-5 text-sm font-semibold">
+          <Link
+            href={`/pagar/${PUESTO_DEMO.id}`}
+            className="hidden text-stone-500 transition hover:text-tinta sm:block"
+          >
+            Ver demo cliente
+          </Link>
+          <Link
+            href="/puesto"
+            className="rounded-full bg-tinta px-5 py-2.5 text-background transition hover:bg-chile"
+          >
+            Abrir puesto
+          </Link>
+        </nav>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-24 px-5 pb-24 sm:px-6">
+        <section className="grid items-center gap-14 py-6 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:gap-16">
+          <div className="animar-entrada flex flex-col items-start gap-7">
+            <span className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em] text-chile">
+              <span className="flex gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-chile" />
+                <span className="h-2 w-2 rounded-full bg-maiz" />
+                <span className="h-2 w-2 rounded-full bg-verde" />
+                <span className="h-2 w-2 rounded-full bg-cielo" />
+              </span>
+              Hackatón México 2026 · CoDi + API de pey
+            </span>
+            <h1 className="font-display text-5xl font-semibold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-[4.4rem]">
+              Tu negocio <span className="italic text-chile">cobra</span>.
+              <br />
+              Tu nomas <span className="italic text-verde">dilo</span>.
+            </h1>
+            <p className="max-w-md text-lg leading-relaxed text-stone-600">
+              Sin terminales. Sin comisiones. Solo tu voz y un cobro que llega.
+            </p>
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
+              <Link
+                href="/puesto"
+                className="rounded-full bg-chile px-7 py-3.5 text-sm font-semibold text-white shadow-[0_14px_30px_-18px_rgba(250,2,2,0.85)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-18px_rgba(250,2,2,0.85)]"
+              >
+                Abrir el puesto <span aria-hidden>→</span>
+              </Link>
+              <Link
+                href={`/pagar/${PUESTO_DEMO.id}`}
+                className="group inline-flex items-center gap-2 text-sm font-semibold text-tinta underline decoration-maiz decoration-2 underline-offset-8 transition hover:decoration-chile"
+              >
+                Probar como cliente
+                <span
+                  aria-hidden
+                  className="transition group-hover:translate-x-1"
+                >
+                  →
+                </span>
+              </Link>
+            </div>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-stone-400">
+              Prototipo del Hackatón México 2026
+            </p>
+          </div>
+
+          <figure className="animar-entrada mx-auto w-full max-w-2xl [animation-delay:120ms]">
+            <Image
+              src={heroImg}
+              alt="Imagen principal de TocaYa: cobro por voz con CoDi y API de pey"
+              preload
+              placeholder="blur"
+              sizes="(max-width: 1024px) 90vw, 52vw"
+              className="hero-imagen h-auto w-full object-contain"
+            />
+            <figcaption className="mx-auto mt-2 flex max-w-xs flex-col items-center gap-3 text-center text-[10px] uppercase tracking-[0.2em] text-stone-400">
+              <span className="flex w-full gap-1">
+                <span className="h-0.5 flex-1 bg-chile" />
+                <span className="h-0.5 flex-1 bg-maiz" />
+                <span className="h-0.5 flex-1 bg-verde" />
+                <span className="h-0.5 flex-1 bg-cielo" />
+              </span>
+              Voz · CoDi · API de pey
+            </figcaption>
+          </figure>
+        </section>
+
+        <section className="flex flex-col gap-8">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="etiqueta">El ritual</span>
+              <span className="h-px w-10 bg-chile" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-400">
+                3 movimientos · 0 tecleo
+              </span>
+            </div>
+            <div className="flex flex-wrap items-end justify-between gap-5">
+              <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                Del dicho al cobro,{" "}
+                <span className="italic text-chile">sin teclear</span>.
+              </h2>
+            </div>
+          </div>
+          <div className="grid gap-5 md:grid-cols-3">
+            {PASOS.map((paso) => (
+              <article
+                key={paso.numero}
+                className={`tarjeta-artesanal group flex flex-col gap-5 border-t-4 p-7 transition duration-300 hover:-translate-y-1 hover:shadow-[0_32px_60px_-40px_rgba(36,25,19,0.65)] ${paso.borde}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span
+                    className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 bg-card font-display text-lg font-semibold ${paso.borde} ${paso.acento}`}
+                  >
+                    {paso.numero}
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-[0.2em] ${paso.acento}`}
+                  >
+                    {paso.accion}
+                  </span>
+                </div>
+                <h3 className="font-display text-2xl font-semibold leading-tight">
+                  {paso.titulo}
+                </h3>
+                <p className="text-sm leading-relaxed text-stone-600">
+                  {paso.texto}
+                </p>
+                <div className="mt-auto flex items-center justify-between border-t border-tinta/10 pt-4">
+                  <span className="text-[10px] uppercase tracking-[0.18em] text-stone-400">
+                    Paso {paso.numero}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={`font-display text-xl transition group-hover:translate-x-1 ${paso.acento}`}
+                  >
+                    →
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-8">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="etiqueta">Sin rodeos</span>
+              <span className="h-px w-10 bg-verde" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-400">
+                4 razones · 0 enredos
+              </span>
+            </div>
+            <div className="flex flex-wrap items-end justify-between gap-5">
+              <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                Hecho para el <span className="italic text-verde">mercado</span>{" "}
+                mexicano.
+              </h2>
+            </div>
+          </div>
+          <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
+            {BENEFICIOS.map((beneficio) => (
+              <article
+                key={beneficio.titulo}
+                className="group flex gap-4 border-t border-tinta/15 pt-5 transition-colors hover:border-chile/60"
+              >
+                <span
+                  className={`mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${beneficio.color} ${beneficio.contraste}`}
+                >
+                  ✓
+                </span>
+                <div>
+                  <h3 className="font-display text-lg font-semibold">
+                    {beneficio.titulo}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-stone-600">
+                    {beneficio.texto}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-[2rem] bg-verde px-8 py-10 text-crema sm:px-12 sm:py-14">
+          <div className="flex max-w-3xl flex-col items-start gap-5">
+            <span className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em] text-maiz">
+              <span className="h-px w-8 bg-maiz/60" />
+              Modo contingencia
+            </span>
+            <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+              Se cayó el internet del mercado. El puesto sigue cobrando.
+            </h2>
+            <p className="text-sm leading-relaxed text-crema/85">
+              Los cobros en efectivo se guardan en el dispositivo y, al volver
+              la conexión, se sincronizan y se genera automáticamente la
+              bitácora de falla. Sin perder trazabilidad.
+            </p>
+            <Link
+              href="/puesto"
+              className="mt-2 rounded-full border border-crema/40 px-5 py-2.5 text-sm font-semibold text-crema transition hover:bg-crema hover:text-tinta"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
+              Verlo en el puesto →
+            </Link>
+          </div>
+        </section>
+      </main>
+
+      <footer className="mt-auto border-t border-tinta/10">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-8 text-[11px] text-stone-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="font-semibold">
+            TocaYa · Hackatón México 2026 · Desarrollado por{" "}
             <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              href="https://aaronjimenez.netlify.app/"
+              className="text-chile hover:underline"
             >
-              Learning
-            </a>{" "}
-            center.
+              Aaron Jiménez
+            </a>
+          </p>
+          <p>
+            Prototipo demostrativo. Las marcas CoDi y pey pertenecen a sus
+            titulares.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </footer>
     </div>
   );
 }
