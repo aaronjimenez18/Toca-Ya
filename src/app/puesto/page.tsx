@@ -16,6 +16,9 @@ import {
 import { useReconocimientoVoz, useVozSintetica } from "@/hooks/useSpeech";
 import type { Cobro } from "@/lib/types";
 
+/** Coloca tu archivo en public/sonidos/pagado.mp3 (o cambia la extensión aquí). */
+const SONIDO_PAGADO = "/sonidos/pagado.mp3";
+
 const ESTILO_ESTADO: Record<Cobro["estado"], string> = {
   pagado: "bg-verde text-white",
   pendiente: "bg-maiz text-tinta",
@@ -60,6 +63,44 @@ export default function PuestoPage() {
   const { hablar } = useVozSintetica();
   const inicializadoRef = useRef(false);
   const pagadosVistosRef = useRef<Set<string>>(new Set());
+  const audioPagadoRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    const audio = new Audio(SONIDO_PAGADO);
+    audio.preload = "auto";
+    audio.volume = 0.9;
+    audioPagadoRef.current = audio;
+    return () => {
+      audio.pause();
+      audioPagadoRef.current = null;
+    };
+  }, []);
+
+  const anunciarPagado = useCallback(
+    (monto: number) => {
+      const mensaje = `¡Pagado! ${montoParaVoz(monto)} recibidos`;
+      const audio = audioPagadoRef.current;
+
+      if (!audio) {
+        hablar(mensaje);
+        return;
+      }
+
+      // Si el archivo no carga o el navegador bloquea el audio, igual se anuncia.
+      let anunciado = false;
+      const hablarDespuesDelSonido = () => {
+        if (anunciado) return;
+        anunciado = true;
+        hablar(mensaje);
+      };
+
+      audio.onended = hablarDespuesDelSonido;
+      audio.onerror = hablarDespuesDelSonido;
+      audio.currentTime = 0;
+      void audio.play().catch(hablarDespuesDelSonido);
+    },
+    [hablar],
+  );
 
   useEffect(() => {
     return suscribirCobros(puesto.id, (nuevos) => {
@@ -81,13 +122,13 @@ export default function PuestoPage() {
           for (const cobro of recienPagados) {
             pagadosVistosRef.current.add(cobro.id);
           }
-          hablar(`¡Pagado! ${montoParaVoz(recienPagados[0].monto)} recibidos`);
+          anunciarPagado(recienPagados[0].monto);
         }
       }
 
       setCobros(nuevos);
     });
-  }, [puesto.id, hablar]);
+  }, [puesto.id, anunciarPagado]);
 
   useEffect(() => {
     setOrigen(window.location.origin);
@@ -104,8 +145,7 @@ export default function PuestoPage() {
       if (!(valor > 0)) return;
       crearCobro(puesto.id, valor);
       hablar(`Cobro de ${montoParaVoz(valor)}. Cliente escanea el QR.`);
-      setMonto(0);
-      setTextoVoz("");
+      // Dejamos visibles el monto y lo que dijo mientras el cobro está activo.
       setAviso(null);
       setModoManual(false);
       setValorManual("");
@@ -306,7 +346,10 @@ export default function PuestoPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => cancelarCobro(activo.id)}
+                  onClick={() => {
+                    cancelarCobro(activo.id);
+                    setMonto(0);
+                  }}
                   className="rounded-full border border-tinta/20 px-4 py-2.5 text-sm font-semibold text-stone-500 transition hover:border-chile hover:text-chile"
                 >
                   Cancelar cobro

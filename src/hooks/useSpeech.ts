@@ -125,32 +125,62 @@ export function useReconocimientoVoz(alEscuchar: (texto: string) => void) {
 
 export function useVozSintetica() {
   const [soportado, setSoportado] = useState(true);
+  const vocesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const temporizadorRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       setSoportado(false);
       return;
     }
-    // Dispara la carga de voces en algunos navegadores.
-    window.speechSynthesis.getVoices();
+
+    const sintesis = window.speechSynthesis;
+    const actualizarVoces = () => {
+      vocesRef.current = sintesis.getVoices();
+    };
+
+    actualizarVoces();
+    sintesis.addEventListener("voiceschanged", actualizarVoces);
+
+    return () => {
+      sintesis.removeEventListener("voiceschanged", actualizarVoces);
+      if (temporizadorRef.current !== null) {
+        window.clearTimeout(temporizadorRef.current);
+      }
+      sintesis.cancel();
+    };
   }, []);
 
   const hablar = useCallback((texto: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
 
-    window.speechSynthesis.cancel();
+    const sintesis = window.speechSynthesis;
+    if (temporizadorRef.current !== null) {
+      window.clearTimeout(temporizadorRef.current);
+      temporizadorRef.current = null;
+    }
+
+    sintesis.cancel();
+    if (sintesis.paused) sintesis.resume();
+
     const locucion = new SpeechSynthesisUtterance(texto);
     locucion.lang = "es-MX";
     locucion.rate = 1;
     locucion.pitch = 1;
+    locucion.volume = 1;
 
-    const voces = window.speechSynthesis.getVoices();
-    const vozEspanol = voces.find((voz) =>
-      voz.lang.toLowerCase().startsWith("es")
-    );
+    const voces =
+      vocesRef.current.length > 0 ? vocesRef.current : sintesis.getVoices();
+    const vozEspanol =
+      voces.find((voz) => voz.lang.toLowerCase().startsWith("es-mx")) ??
+      voces.find((voz) => voz.lang.toLowerCase().startsWith("es"));
     if (vozEspanol) locucion.voice = vozEspanol;
 
-    window.speechSynthesis.speak(locucion);
+    // Chrome descarta speak() si se llama justo después de cancel().
+    temporizadorRef.current = window.setTimeout(() => {
+      temporizadorRef.current = null;
+      sintesis.speak(locucion);
+    }, 100);
   }, []);
 
   return { hablar, soportado };

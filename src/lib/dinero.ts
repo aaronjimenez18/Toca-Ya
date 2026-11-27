@@ -129,7 +129,9 @@ export function interpretarMonto(textoOriginal: string): MontoInterpretado | nul
   const texto = normalizar(textoOriginal);
   if (!texto) return null;
 
-  const esComando = /\bcobra(le|les|r|mos|ndo)?\b/.test(texto);
+  // El reconocimiento de voz a veces se come la "c" de "cobra" ("obra 150"),
+  // así que aceptamos cualquier variante que empiece por cobra/obra/cobro.
+  const esComando = /\b(?:cobra|obra|cobro)\w*\b/.test(texto);
 
   // 1) Separa los centavos, si los hay ("con 50 centavos").
   let centavos = 0;
@@ -153,11 +155,11 @@ export function interpretarMonto(textoOriginal: string): MontoInterpretado | nul
     }
   }
 
-  // 2) Si hay dígitos, tienen prioridad ("cobra 145", "145.50").
-  const conDigitos = textoBase.match(/(\d+(?:[.,]\d{1,2})?)/);
+  // 2) Si hay dígitos, tienen prioridad ("cobra 145", "145.50", "40,000").
+  const conDigitos = textoBase.match(/(\d[\d.,]*)/);
   if (conDigitos) {
-    const monto = Number(conDigitos[1].replace(",", "."));
-    if (Number.isFinite(monto) && monto > 0) {
+    const monto = parsearNumero(conDigitos[1]);
+    if (monto !== null && Number.isFinite(monto) && monto > 0) {
       return { monto: redondear(monto + centavos / 100), esComando };
     }
   }
@@ -205,6 +207,27 @@ function parsearPalabras(texto: string): number {
   }
 
   return total + actual;
+}
+
+/** Distingue separador decimal (1-2 dígitos) de separador de millares (3). */
+function parsearNumero(tokenOriginal: string): number | null {
+  const token = tokenOriginal.replace(/[.,]+$/, "");
+  if (!/\d/.test(token)) return null;
+
+  const ultimaComa = token.lastIndexOf(",");
+  const ultimoPunto = token.lastIndexOf(".");
+  const indiceDecimal = Math.max(ultimaComa, ultimoPunto);
+
+  if (indiceDecimal === -1) return Number(token);
+
+  const decimales = token.slice(indiceDecimal + 1);
+  if (decimales.length === 1 || decimales.length === 2) {
+    const entero = token.slice(0, indiceDecimal).replace(/[.,]/g, "");
+    return Number(`${entero}.${decimales}`);
+  }
+
+  // Tres dígitos después del separador: es millar (40,000 / 40.000).
+  return Number(token.replace(/[.,]/g, ""));
 }
 
 function redondear(monto: number): number {
