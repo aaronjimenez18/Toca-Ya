@@ -11,10 +11,12 @@ export async function GET() {
   await connection();
 
   const pey = peyConfigurado();
+  const supabase = almacenConfigurado();
 
   return Response.json({
     pey,
-    almacen: almacenConfigurado() ? "supabase" : "memoria",
+    almacen: supabase ? "supabase" : "memoria",
     demo: !pey,
+    compartido: supabase && !pey,
   });
 }

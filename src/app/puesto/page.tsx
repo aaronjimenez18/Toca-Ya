@@ -7,12 +7,7 @@ import QrLink from "@/components/QrLink";
 import { PUESTO_DEMO } from "@/lib/config";
 import logoImg from "@/app/assets/images/logo-mark.webp";
 import { formatearMonto, interpretarMonto, montoParaVoz } from "@/lib/dinero";
-import {
-  cancelarCobro,
-  crearCobro,
-  pagarCobro,
-  suscribirCobros,
-} from "@/lib/local-store";
+import { useCobros } from "@/hooks/useCobros";
 import { useReconocimientoVoz, useVozSintetica } from "@/hooks/useSpeech";
 import type { Cobro } from "@/lib/types";
 
@@ -76,7 +71,6 @@ const ETIQUETA_ESTADO: Record<Cobro["estado"], string> = {
 export default function PuestoPage() {
   const puesto = PUESTO_DEMO;
 
-  const [cobros, setCobros] = useState<Cobro[]>([]);
   const [monto, setMonto] = useState(0);
   const [aviso, setAviso] = useState<string | null>(null);
   const [modoManual, setModoManual] = useState(false);
@@ -84,6 +78,14 @@ export default function PuestoPage() {
   const [origen, setOrigen] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("aceptados");
 
+  const {
+    cobros,
+    modo,
+    error: errorDatos,
+    crear: crearCobro,
+    cancelar,
+    pagarDemo,
+  } = useCobros(puesto.id);
   const { hablar } = useVozSintetica();
   const inicializadoRef = useRef(false);
   const pagadosVistosRef = useRef<Set<string>>(new Set());
@@ -145,32 +147,30 @@ export default function PuestoPage() {
   }, []);
 
   useEffect(() => {
-    return suscribirCobros(puesto.id, (nuevos) => {
-      if (!inicializadoRef.current) {
-        // Primera carga: registra los pagos existentes sin anunciarlos.
-        inicializadoRef.current = true;
-        pagadosVistosRef.current = new Set(
-          nuevos
-            .filter((cobro) => cobro.estado === "pagado")
-            .map((cobro) => cobro.id),
-        );
-      } else {
-        const recienPagados = nuevos.filter(
-          (cobro) =>
-            cobro.estado === "pagado" &&
-            !pagadosVistosRef.current.has(cobro.id),
-        );
-        if (recienPagados.length > 0) {
-          for (const cobro of recienPagados) {
-            pagadosVistosRef.current.add(cobro.id);
-          }
-          anunciarPagado(recienPagados[0].monto);
-        }
-      }
+    if (modo === "cargando") return;
 
-      setCobros(nuevos);
-    });
-  }, [puesto.id, anunciarPagado]);
+    if (!inicializadoRef.current) {
+      // Primera carga: registra los pagos existentes sin anunciarlos.
+      inicializadoRef.current = true;
+      pagadosVistosRef.current = new Set(
+        cobros
+          .filter((cobro) => cobro.estado === "pagado")
+          .map((cobro) => cobro.id),
+      );
+      return;
+    }
+
+    const recienPagados = cobros.filter(
+      (cobro) =>
+        cobro.estado === "pagado" && !pagadosVistosRef.current.has(cobro.id),
+    );
+    if (recienPagados.length > 0) {
+      for (const cobro of recienPagados) {
+        pagadosVistosRef.current.add(cobro.id);
+      }
+      anunciarPagado(recienPagados[0].monto);
+    }
+  }, [cobros, modo, anunciarPagado]);
 
   useEffect(() => {
     setOrigen(window.location.origin);
@@ -194,16 +194,20 @@ export default function PuestoPage() {
     .slice(0, 8);
 
   const crear = useCallback(
-    (valor: number) => {
+    async (valor: number) => {
       if (!(valor > 0)) return;
-      crearCobro(puesto.id, valor);
-      hablar(`Cobro de ${montoParaVoz(valor)}. Cliente escanea el QR.`);
-      // Dejamos visibles el monto y lo que dijo mientras el cobro está activo.
-      setAviso(null);
-      setModoManual(false);
-      setValorManual("");
+      try {
+        await crearCobro(valor);
+        hablar(`Cobro de ${montoParaVoz(valor)}. Cliente escanea el QR.`);
+        // Dejamos visible el monto mientras el cobro está activo.
+        setAviso(null);
+        setModoManual(false);
+        setValorManual("");
+      } catch (e) {
+        setAviso(e instanceof Error ? e.message : "No se pudo crear el cobro.");
+      }
     },
-    [hablar, puesto.id],
+    [crearCobro, hablar],
   );
 
   const alEscuchar = useCallback(
@@ -219,13 +223,13 @@ export default function PuestoPage() {
       setMonto(interpretado.monto);
 
       if (interpretado.esComando) {
-        crear(interpretado.monto);
+        void crear(interpretado.monto);
       }
     },
     [crear],
   );
 
-  const { escuchando, soportado, error, escuchar } =
+  const { escuchando, soportado, error: errorVoz, escuchar } =
     useReconocimientoVoz(alEscuchar);
 
   const usarManual = () => {
@@ -302,9 +306,9 @@ export default function PuestoPage() {
                   : "Tu navegador no soporta voz. Usa el modo manual."}
             </p>
 
-            {(error || aviso) && (
+            {(errorVoz || errorDatos || aviso) && (
               <p className="rounded-2xl bg-chile/10 px-4 py-2 text-center text-xs font-semibold text-chile">
-                {error ?? aviso}
+                {errorVoz ?? errorDatos ?? aviso}
               </p>
             )}
 
@@ -344,7 +348,7 @@ export default function PuestoPage() {
 
           <button
             type="button"
-            onClick={() => crear(monto)}
+            onClick={() => void crear(monto)}
             disabled={monto <= 0}
             className="mt-7 w-full rounded-full bg-chile px-5 py-4 text-lg font-semibold text-white shadow-[0_16px_32px_-18px_rgba(250,2,2,0.9)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400 disabled:shadow-none"
           >
@@ -385,7 +389,13 @@ export default function PuestoPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => pagarCobro(activo.id, `demo-${Date.now()}`)}
+                  onClick={() => {
+                    void pagarDemo(activo.id).catch((e: unknown) =>
+                      setAviso(
+                        e instanceof Error ? e.message : "No se pudo pagar."
+                      )
+                    );
+                  }}
                   className="rounded-full bg-verde px-4 py-2.5 text-sm font-semibold text-white shadow-[0_12px_26px_-16px_rgba(8,139,77,0.9)] transition hover:-translate-y-0.5"
                 >
                   Simular pago (demo)
@@ -393,7 +403,11 @@ export default function PuestoPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    cancelarCobro(activo.id);
+                    void cancelar(activo.id).catch((e: unknown) =>
+                      setAviso(
+                        e instanceof Error ? e.message : "No se pudo cancelar."
+                      )
+                    );
                     reproducirCancelado();
                     setMonto(0);
                   }}
@@ -471,7 +485,13 @@ export default function PuestoPage() {
         </section>
 
         <p className="text-center text-[11px] font-semibold text-stone-400">
-          Demo local · Próximo paso: conectar Supabase y el API de pey
+          {modo === "compartido"
+            ? "Cobros sincronizados entre dispositivos"
+            : modo === "real"
+              ? "Cobros CoDi en tiempo real"
+              : modo === "cargando"
+                ? "Conectando con el puesto…"
+                : "Demo local · comparte el QR para probar"}
         </p>
       </main>
     </div>

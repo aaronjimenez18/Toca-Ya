@@ -1,3 +1,37 @@
+# TocaYa
+
+Cobro por voz para mercados mexicanos. La landing está en `/`, el puesto en `/puesto` y la vista del cliente en `/pagar/[puestoId]`.
+
+## Demo local (un solo dispositivo)
+
+Sin credenciales, los cobros viven en `localStorage` y se comparten entre pestañas del mismo navegador:
+
+```bash
+npm install
+npm run dev
+```
+
+Abre `/puesto` en una pestaña y `/pagar/don-chente` en otra.
+
+## Demo sincronizado (producción, entre dispositivos)
+
+Para que el celular del cliente vea el cobro que dicta el puesto en otra laptop, conecta Supabase:
+
+1. Crea un proyecto en [supabase.com](https://supabase.com).
+2. En el SQL Editor, pega y ejecuta todo `supabase/schema.sql`.
+3. En Vercel → Project → Settings → Environment Variables, agrega:
+
+   | Variable | Valor |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Project URL de Supabase |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Service role key (solo servidor; **nunca** la expongas al navegador) |
+
+4. Haz redeploy. Verifica en `https://TU-DOMINIO/api/estado` que salga `"almacen":"supabase"` y `"compartido":true`.
+
+Con esas dos variables y sin `PEY_API_KEY`, el demo usa la API compartida: crear, pagar y cancelar se guardan en Supabase y ambas pantallas consultan cada 1.5 segundos. Si además configures `PEY_API_KEY`, los cobros reales se generan con QR CoDi y se confirman con el webhook de pey.
+
+## Next.js boilerplate
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

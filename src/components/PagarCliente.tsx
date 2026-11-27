@@ -2,24 +2,23 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { buscarPuesto } from "@/lib/config";
 import logoImg from "@/app/assets/images/logo-mark.webp";
 import { formatearMonto } from "@/lib/dinero";
-import { cancelarCobro, pagarCobro, suscribirCobros } from "@/lib/local-store";
-import type { Cobro } from "@/lib/types";
+import { useCobros } from "@/hooks/useCobros";
 
 export default function PagarCliente({ puestoId }: { puestoId: string }) {
   const puesto = buscarPuesto(puestoId);
-  const [cobros, setCobros] = useState<Cobro[]>([]);
-  const [cargando, setCargando] = useState(true);
-
-  useEffect(() => {
-    return suscribirCobros(puestoId, (nuevos) => {
-      setCobros(nuevos);
-      setCargando(false);
-    });
-  }, [puestoId]);
+  const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const {
+    cobros,
+    modo,
+    error: errorDatos,
+    cancelar,
+    pagarDemo,
+  } = useCobros(puestoId);
+  const cargando = modo === "cargando";
 
   const ultimo = cobros[0] ?? null;
   const pendiente = ultimo?.estado === "pendiente" ? ultimo : null;
@@ -107,7 +106,14 @@ export default function PagarCliente({ puestoId }: { puestoId: string }) {
 
           <button
             type="button"
-            onClick={() => pagarCobro(pendiente.id, `demo-${Date.now()}`)}
+            onClick={() => {
+              setErrorAccion(null);
+              void pagarDemo(pendiente.id).catch((e: unknown) =>
+                setErrorAccion(
+                  e instanceof Error ? e.message : "No se pudo pagar."
+                )
+              );
+            }}
             className="mt-7 w-full rounded-full bg-chile px-5 py-4 text-lg font-semibold text-white shadow-[0_16px_32px_-18px_rgba(250,2,2,0.9)] transition hover:-translate-y-0.5"
           >
             Pagar {formatearMonto(pendiente.monto)}
@@ -116,14 +122,25 @@ export default function PagarCliente({ puestoId }: { puestoId: string }) {
           <button
             type="button"
             onClick={() => {
+              setErrorAccion(null);
               const audio = new Audio("/sonidos/pago-cancelado.mp3");
               void audio.play().catch(() => {});
-              cancelarCobro(pendiente.id);
+              void cancelar(pendiente.id).catch((e: unknown) =>
+                setErrorAccion(
+                  e instanceof Error ? e.message : "No se pudo cancelar."
+                )
+              );
             }}
             className="mt-3 w-full rounded-full border border-tinta/20 px-5 py-3 text-sm font-semibold text-stone-500 transition hover:border-chile hover:text-chile"
           >
             Cancelar cobro
           </button>
+
+          {(errorAccion || errorDatos) && (
+            <p className="mt-3 rounded-2xl bg-chile/10 px-4 py-2 text-center text-xs font-semibold text-chile">
+              {errorAccion ?? errorDatos}
+            </p>
+          )}
         </section>
       )}
 

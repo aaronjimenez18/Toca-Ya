@@ -1,7 +1,9 @@
 import type { NextRequest } from "next/server";
 import {
   actualizarQrCobro,
+  almacenConfigurado,
   cancelarCobroServidor,
+  cancelarPendientesServidor,
   crearCobroServidor,
   listarCobros,
 } from "@/lib/almacen";
@@ -64,16 +66,32 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!peyConfigurado()) {
+  if (!peyConfigurado() && !almacenConfigurado()) {
     return Response.json(
       {
         error:
-          "La integración con pey no está configurada en este servidor. " +
-          "Agrega PEY_API_KEY en .env.local para cobrar con CoDi real.",
-        codigo: "PEY_NO_CONFIGURADO",
+          "El demo compartido necesita Supabase. Configura NEXT_PUBLIC_SUPABASE_URL " +
+          "y SUPABASE_SERVICE_ROLE_KEY en Vercel, o PEY_API_KEY para cobrar con CoDi real.",
+        codigo: "ALMACEN_NO_CONFIGURADO",
       },
       { status: 503 }
     );
+  }
+
+  // Sin pey, el cobro se crea en la base compartida para que el cliente lo vea
+  // desde otro dispositivo. No se genera un QR CoDi.
+  if (!peyConfigurado()) {
+    try {
+      await cancelarPendientesServidor(puestoId);
+      const cobroDemo = await crearCobroServidor({ puestoId, monto, concepto });
+      return Response.json(cobroDemo, { status: 201 });
+    } catch (error) {
+      console.error("[tocaya] Error al crear el cobro demo:", error);
+      return Response.json(
+        { error: "No se pudo guardar el cobro en la base de datos." },
+        { status: 500 }
+      );
+    }
   }
 
   let cobro;

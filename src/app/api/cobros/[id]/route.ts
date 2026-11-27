@@ -1,5 +1,11 @@
 import type { NextRequest } from "next/server";
-import { cancelarCobroServidor, obtenerCobro } from "@/lib/almacen";
+import {
+  almacenConfigurado,
+  cancelarCobroServidor,
+  obtenerCobro,
+  pagarDemoServidor,
+} from "@/lib/almacen";
+import { peyConfigurado } from "@/lib/pey";
 
 interface Contexto {
   params: Promise<{ id: string }>;
@@ -36,11 +42,53 @@ export async function PATCH(request: NextRequest, contexto: Contexto) {
     );
   }
 
-  const accion = (cuerpo as { accion?: unknown }).accion;
+  const datos = cuerpo as { accion?: unknown; transactionId?: unknown };
+  const accion = datos.accion;
+
+  if (accion === "pagar") {
+    if (peyConfigurado()) {
+      return Response.json(
+        { error: "En modo real el pago se confirma con el webhook de pey." },
+        { status: 403 }
+      );
+    }
+    if (!almacenConfigurado()) {
+      return Response.json(
+        { error: "El pago demo necesita Supabase configurado." },
+        { status: 503 }
+      );
+    }
+
+    const transactionId =
+      typeof datos.transactionId === "string" &&
+      datos.transactionId.trim().length > 0
+        ? datos.transactionId.trim().slice(0, 100)
+        : `demo-${Date.now()}`;
+
+    try {
+      const cobro = await pagarDemoServidor(id, transactionId);
+      if (!cobro) {
+        return Response.json({ error: "Cobro no encontrado." }, { status: 404 });
+      }
+      if (cobro.estado !== "pagado") {
+        return Response.json(
+          { error: "El cobro ya no está pendiente." },
+          { status: 409 }
+        );
+      }
+      return Response.json(cobro);
+    } catch (error) {
+      console.error("[tocaya] Error al pagar el cobro demo:", error);
+      return Response.json(
+        { error: "No se pudo confirmar el pago." },
+        { status: 500 }
+      );
+    }
+  }
 
   if (accion !== "cancelar") {
     return Response.json(
-      { error: "Solo se soporta la acción 'cancelar'." },
+      { error: "Solo se soportan las acciones 'cancelar' y 'pagar'." },
       { status: 400 }
     );
   }

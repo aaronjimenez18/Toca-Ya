@@ -318,6 +318,48 @@ export async function cancelarCobroServidor(
   return filaACobro(data as Record<string, unknown>);
 }
 
+/** Cancela el cobro pendiente anterior de un puesto (uno solo a la vez). */
+export async function cancelarPendientesServidor(
+  puestoId: string
+): Promise<void> {
+  if (!almacenConfigurado()) {
+    for (const cobro of memoria().cobros.values()) {
+      if (cobro.puesto_id === puestoId && cobro.estado === "pendiente") {
+        memoria().cobros.set(cobro.id, { ...cobro, estado: "cancelado" });
+      }
+    }
+    return;
+  }
+
+  const { error } = await supabase()
+    .from("cobros")
+    .update({ estado: "cancelado" })
+    .eq("puesto_id", puestoId)
+    .eq("estado", "pendiente");
+
+  if (error) {
+    throw new Error(`No se pudieron cancelar los cobros: ${error.message}`);
+  }
+}
+
+/** Confirmación manual del demo, sin webhook de pey. */
+export async function pagarDemoServidor(
+  id: string,
+  transactionId: string
+): Promise<Cobro | null> {
+  const cobro = await obtenerCobro(id);
+  if (!cobro || cobro.estado !== "pendiente") return cobro;
+
+  const { cobro: pagado } = await marcarPagado({
+    cobroId: id,
+    transactionId,
+    montoRecibido: cobro.monto,
+    fechaPago: new Date(),
+  });
+
+  return pagado;
+}
+
 export type ResultadoPago =
   | "pagado"
   | "duplicado"

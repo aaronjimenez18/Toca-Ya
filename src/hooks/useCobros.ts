@@ -9,12 +9,13 @@ import {
 } from "@/lib/local-store";
 import type { Cobro } from "@/lib/types";
 
-export type ModoDatos = "cargando" | "real" | "local";
+export type ModoDatos = "cargando" | "real" | "compartido" | "local";
 
 interface EstadoServidor {
   pey: boolean;
   almacen: "supabase" | "memoria";
   demo: boolean;
+  compartido?: boolean;
 }
 
 interface ErrorApi {
@@ -26,8 +27,9 @@ interface ErrorApi {
  * Une las dos fuentes de datos del prototipo:
  *
  * - `real`: la API key de pey está configurada. Los cobros viven en el
- *   servidor (Supabase o memoria) y la pantalla hace polling para enterarse
- *   del webhook de pago.
+ *   servidor y la pantalla hace polling para enterarse del webhook de pago.
+ * - `compartido`: no hay pey, pero sí Supabase. El demo se guarda en la API
+ *   compartida y se consulta con polling para sincronizar dispositivos.
  * - `local`: no hay credenciales. Todo vive en localStorage y se sincroniza
  *   entre pestañas con BroadcastChannel, para poder desarrollar la UI.
  */
@@ -89,11 +91,19 @@ export function useCobros(puestoId: string) {
         if (!activo) return;
 
         if (estado.pey) {
-          setModo("real");
           await recargar();
+          if (!activo) return;
+          setModo("real");
           intervalo = setInterval(() => {
             void recargar();
           }, 2000);
+        } else if (estado.compartido ?? estado.almacen === "supabase") {
+          await recargar();
+          if (!activo) return;
+          setModo("compartido");
+          intervalo = setInterval(() => {
+            void recargar();
+          }, 1500);
         } else {
           usarLocal();
         }
@@ -114,7 +124,11 @@ export function useCobros(puestoId: string) {
 
   const crear = useCallback(
     async (monto: number, concepto = "Venta en puesto") => {
-      if (modo === "real") {
+      if (modo === "cargando") {
+        throw new Error("Conectando con el puesto. Intenta en un momento.");
+      }
+
+      if (modo === "real" || modo === "compartido") {
         const respuesta = await fetch("/api/cobros", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -131,18 +145,23 @@ export function useCobros(puestoId: string) {
           datos,
           ...actuales.filter((cobro) => cobro.id !== datos.id),
         ]);
+        void recargar();
 
         return datos;
       }
 
       return crearCobroLocal(puestoId, monto, concepto);
     },
-    [modo, puestoId]
+    [modo, puestoId, recargar]
   );
 
   const cancelar = useCallback(
     async (cobroId: string) => {
-      if (modo === "real") {
+      if (modo === "cargando") {
+        throw new Error("Conectando con el puesto. Intenta en un momento.");
+      }
+
+      if (modo === "real" || modo === "compartido") {
         const respuesta = await fetch(`/api/cobros/${cobroId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -163,24 +182,61 @@ export function useCobros(puestoId: string) {
               : cobro
           )
         );
+        void recargar();
         return;
       }
 
       cancelarCobroLocal(cobroId);
     },
-    [modo]
+    [modo, recargar]
   );
 
   const pagarDemo = useCallback(
     async (cobroId: string) => {
+      if (modo === "cargando") {
+        throw new Error("Conectando con el puesto. Intenta en un momento.");
+      }
+
       if (modo === "real") {
         throw new Error(
           "En modo real el pago se confirma con el webhook de pey."
         );
       }
+
+      if (modo === "compartido") {
+        const transactionId = `demo-${Date.now()}`;
+        const respuesta = await fetch(`/api/cobros/${cobroId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ accion: "pagar", transactionId }),
+        });
+
+        if (!respuesta.ok) {
+          const datos = (await respuesta
+            .json()
+            .catch(() => null)) as ErrorApi | null;
+          throw new Error(datos?.error ?? "No se pudo confirmar el pago.");
+        }
+
+        setCobros((actuales) =>
+          actuales.map((cobro) =>
+            cobro.id === cobroId
+              ? {
+                  ...cobro,
+                  estado: "pagado" as const,
+                  pagado_en: new Date().toISOString(),
+                  transaction_id: transactionId,
+                }
+              : cobro
+          )
+        );
+        void recargar();
+        return;
+      }
+
       pagarCobroLocal(cobroId, `demo-${Date.now()}`);
     },
-    [modo]
+    [modo, recargar]
   );
 
   const enviarPush = useCallback(
