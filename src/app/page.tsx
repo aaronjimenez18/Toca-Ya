@@ -1,8 +1,13 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { PUESTO_DEMO } from "@/lib/config";
 import Image from "next/image";
+import Revelar from "@/components/Revelar";
 import heroImg from "@/app/assets/images/hero.webp";
 import logoImg from "@/app/assets/images/logo-mark.webp";
+
+/** Retraso en ms para escalonar la entrada de varias piezas. */
+const retraso = (ms: number) => ({ "--retraso": `${ms}ms` }) as CSSProperties;
 
 const PASOS = [
   {
@@ -25,8 +30,8 @@ const PASOS = [
   },
   {
     numero: "03",
-    accion: "Canta",
-    titulo: "La bocina canta",
+    accion: "Anuncia",
+    titulo: "La bocina confirma",
     texto:
       "Cuando llega el webhook de pago, el puesto anuncia en voz alta: “¡Pagado! 145 pesos recibidos”. Cero fraudes.",
     borde: "border-verde",
@@ -73,11 +78,11 @@ const BENEFICIOS = [
 export default function Home() {
   return (
     <div className="flex min-h-full flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-6">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-5 sm:px-6 sm:py-6">
         <Link
           href="/"
           aria-label="TocaYa, inicio"
-          className="flex items-center"
+          className="animar-entrada flex items-center"
         >
           <Image
             src={logoImg}
@@ -85,7 +90,10 @@ export default function Home() {
             className="h-9 w-auto object-contain"
           />
         </Link>
-        <nav className="flex items-center gap-5 text-sm font-semibold">
+        <nav
+          className="animar-entrada flex shrink-0 items-center gap-4 text-xs font-semibold sm:gap-5 sm:text-sm"
+          style={retraso(90)}
+        >
           <Link
             href={`/pagar/${PUESTO_DEMO.id}`}
             className="hidden text-stone-500 transition hover:text-tinta sm:block"
@@ -94,37 +102,61 @@ export default function Home() {
           </Link>
           <Link
             href="/puesto"
-            className="rounded-full bg-tinta px-5 py-2.5 text-background transition hover:bg-chile"
+            className="whitespace-nowrap rounded-full bg-tinta px-4 py-2.5 text-background transition hover:bg-chile sm:px-5"
           >
             Abrir puesto
           </Link>
         </nav>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-24 px-5 pb-24 sm:px-6">
-        <section className="grid items-center gap-14 py-6 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:gap-16">
-          <div className="animar-entrada flex flex-col items-start gap-7">
-            <span className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em] text-chile">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-5 pb-16 sm:gap-20 sm:px-6 sm:pb-24 lg:gap-24">
+        <section className="grid items-center gap-10 py-4 sm:gap-14 sm:py-6 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:gap-16">
+          <div className="flex flex-col items-start gap-7">
+            <span
+              className="animar-entrada flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em] text-chile"
+              style={retraso(140)}
+            >
               <span className="flex gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-chile" />
-                <span className="h-2 w-2 rounded-full bg-maiz" />
-                <span className="h-2 w-2 rounded-full bg-verde" />
-                <span className="h-2 w-2 rounded-full bg-cielo" />
+                <span
+                  className="animar-titilar h-2 w-2 rounded-full bg-chile"
+                  style={retraso(0)}
+                />
+                <span
+                  className="animar-titilar h-2 w-2 rounded-full bg-maiz"
+                  style={retraso(180)}
+                />
+                <span
+                  className="animar-titilar h-2 w-2 rounded-full bg-verde"
+                  style={retraso(360)}
+                />
+                <span
+                  className="animar-titilar h-2 w-2 rounded-full bg-cielo"
+                  style={retraso(540)}
+                />
               </span>
               Prototipo del Hackatón México 2026
             </span>
-            <h1 className="font-display text-5xl font-semibold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-[4.4rem]">
+            <h1
+              className="animar-entrada font-display text-[clamp(2.5rem,9vw,4.4rem)] font-semibold leading-[1.05] tracking-[-0.03em]"
+              style={retraso(220)}
+            >
               Tu negocio <span className="italic text-chile">cobra</span>.
               <br />
               Tu nomas <span className="italic text-verde">dilo</span>.
             </h1>
-            <p className="max-w-md text-lg leading-relaxed text-stone-600">
+            <p
+              className="animar-entrada max-w-md text-base leading-relaxed text-stone-600 sm:text-lg"
+              style={retraso(320)}
+            >
               Sin terminales. Sin comisiones. Solo tu voz y un cobro que llega.
             </p>
-            <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
+            <div
+              className="animar-entrada flex w-full flex-wrap items-center gap-x-7 gap-y-3 sm:gap-y-4"
+              style={retraso(420)}
+            >
               <Link
                 href="/puesto"
-                className="rounded-full bg-chile px-7 py-3.5 text-sm font-semibold text-white shadow-[0_14px_30px_-18px_rgba(250,2,2,0.85)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-18px_rgba(250,2,2,0.85)]"
+                className="boton-brillo rounded-full bg-chile px-6 py-3.5 text-sm font-semibold text-white shadow-[0_14px_30px_-18px_rgba(250,2,2,0.85)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-18px_rgba(250,2,2,0.85)] sm:px-7"
               >
                 Abrir el puesto <span aria-hidden>→</span>
               </Link>
@@ -143,7 +175,10 @@ export default function Home() {
             </div>
           </div>
 
-          <figure className="animar-entrada mx-auto w-full max-w-2xl [animation-delay:120ms]">
+          <figure
+            className="animar-entrada mx-auto w-full max-w-2xl"
+            style={retraso(280)}
+          >
             <Image
               src={heroImg}
               alt="Imagen principal de TocaYa: cobro por voz con CoDi y API de pey"
@@ -156,7 +191,7 @@ export default function Home() {
         </section>
 
         <section className="flex flex-col gap-8">
-          <div className="flex flex-col gap-4">
+          <Revelar className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-3">
               <span className="etiqueta">El ritual</span>
               <span className="h-px w-10 bg-chile" />
@@ -165,18 +200,18 @@ export default function Home() {
               </span>
             </div>
             <div className="flex flex-wrap items-end justify-between gap-5">
-              <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h2 className="font-display text-[clamp(1.75rem,6vw,2.25rem)] font-semibold tracking-tight">
                 Del dicho al cobro,{" "}
                 <span className="italic text-chile">sin teclear</span>.
               </h2>
             </div>
-          </div>
+          </Revelar>
           <div className="grid gap-5 md:grid-cols-3">
-            {PASOS.map((paso) => (
-              <article
-                key={paso.numero}
-                className={`tarjeta-artesanal group flex flex-col gap-5 border-t-4 p-7 transition duration-300 hover:-translate-y-1 hover:shadow-[0_32px_60px_-40px_rgba(36,25,19,0.65)] ${paso.borde}`}
-              >
+            {PASOS.map((paso, indice) => (
+              <Revelar key={paso.numero} retraso={indice * 140} className="h-full">
+                <article
+                  className={`tarjeta-artesanal group flex h-full flex-col gap-5 border-t-4 p-5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_32px_60px_-40px_rgba(36,25,19,0.65)] sm:p-7 ${paso.borde}`}
+                >
                 <div className="flex items-start justify-between gap-3">
                   <span
                     className={`font-display text-4xl font-semibold leading-none ${paso.acento}`}
@@ -195,24 +230,25 @@ export default function Home() {
                 <p className="text-sm leading-relaxed text-stone-600">
                   {paso.texto}
                 </p>
-                <div className="mt-auto flex items-center justify-between border-t border-tinta/10 pt-4">
-                  <span className="text-[10px] uppercase tracking-[0.18em] text-stone-400">
-                    Paso {paso.numero}
-                  </span>
-                  <span
-                    aria-hidden
-                    className={`font-display text-xl transition group-hover:translate-x-1 ${paso.acento}`}
-                  >
-                    →
-                  </span>
-                </div>
-              </article>
+                  <div className="mt-auto flex items-center justify-between border-t border-tinta/10 pt-4">
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-stone-400">
+                      Paso {paso.numero}
+                    </span>
+                    <span
+                      aria-hidden
+                      className={`font-display text-xl transition group-hover:translate-x-1 ${paso.acento}`}
+                    >
+                      →
+                    </span>
+                  </div>
+                </article>
+              </Revelar>
             ))}
           </div>
         </section>
 
         <section className="flex flex-col gap-8">
-          <div className="flex flex-col gap-4">
+          <Revelar className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-3">
               <span className="etiqueta">Sin rodeos</span>
               <span className="h-px w-10 bg-verde" />
@@ -221,18 +257,19 @@ export default function Home() {
               </span>
             </div>
             <div className="flex flex-wrap items-end justify-between gap-5">
-              <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h2 className="font-display text-[clamp(1.75rem,6vw,2.25rem)] font-semibold tracking-tight">
                 Hecho para el <span className="italic text-verde">mercado</span>{" "}
                 mexicano.
               </h2>
             </div>
-          </div>
+          </Revelar>
           <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
-            {BENEFICIOS.map((beneficio) => (
-              <article
+            {BENEFICIOS.map((beneficio, indice) => (
+              <Revelar
                 key={beneficio.titulo}
-                className="group flex gap-4 border-t border-tinta/15 pt-5 transition-colors hover:border-chile/60"
+                retraso={indice * 110}
               >
+                <article className="group flex gap-4 border-t border-tinta/15 pt-5 transition-colors hover:border-chile/60">
                 <span
                   className={`mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${beneficio.color} ${beneficio.contraste}`}
                 >
@@ -246,34 +283,45 @@ export default function Home() {
                     {beneficio.texto}
                   </p>
                 </div>
-              </article>
+                </article>
+              </Revelar>
             ))}
           </div>
         </section>
 
-        <section className="relative overflow-hidden rounded-[2rem] bg-verde px-8 py-10 text-crema sm:px-12 sm:py-14">
+        <section className="relative overflow-hidden rounded-[1.5rem] bg-verde px-6 py-8 text-crema sm:rounded-[2rem] sm:px-12 sm:py-14">
           <div
             aria-hidden
-            className="absolute -right-16 -top-20 h-72 w-72 rounded-full bg-maiz/20 blur-3xl"
+            className="animar-blob absolute -right-16 -top-20 h-72 w-72 rounded-full bg-maiz/20 blur-3xl"
           />
           <div
             aria-hidden
-            className="absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-chile/20 blur-3xl"
+            className="animar-blob absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-chile/20 blur-3xl"
+            style={retraso(-4500)}
           />
           <div aria-hidden className="absolute inset-x-0 top-0 flex h-1">
-            <span className="flex-1 bg-chile" />
-            <span className="flex-1 bg-maiz" />
-            <span className="flex-1 bg-crema" />
-            <span className="flex-1 bg-cielo" />
+            <span className="animar-linea flex-1 bg-chile" />
+            <span
+              className="animar-linea flex-1 bg-maiz"
+              style={retraso(180)}
+            />
+            <span
+              className="animar-linea flex-1 bg-crema"
+              style={retraso(360)}
+            />
+            <span
+              className="animar-linea flex-1 bg-cielo"
+              style={retraso(540)}
+            />
           </div>
 
-          <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-center">
+          <Revelar className="relative grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-center">
             <div className="flex flex-col items-start gap-5">
               <span className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em] text-maiz">
                 <span className="h-px w-8 bg-maiz/70" />
                 Modo contingencia
               </span>
-              <h2 className="max-w-xl font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+              <h2 className="max-w-xl font-display text-[clamp(1.75rem,6vw,2.25rem)] font-semibold leading-tight tracking-tight">
                 Se cayó el internet del mercado. El puesto sigue{" "}
                 <span className="italic text-maiz">cobrando</span>.
               </h2>
@@ -284,19 +332,22 @@ export default function Home() {
               </p>
               <Link
                 href="/puesto"
-                className="mt-1 rounded-full bg-maiz px-5 py-2.5 text-sm font-semibold text-tinta transition hover:-translate-y-0.5 hover:bg-crema"
+                className="boton-brillo mt-1 rounded-full bg-maiz px-5 py-2.5 text-sm font-semibold text-tinta transition hover:-translate-y-0.5 hover:bg-crema"
               >
                 Verlo en el puesto →
               </Link>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-2xl border border-crema/20 bg-crema/10 p-5 backdrop-blur-sm">
-              {CONTINGENCIA.map((paso) => (
+            <div className="flex flex-col gap-2 rounded-2xl border border-crema/20 bg-crema/10 p-4 backdrop-blur-sm sm:p-5">
+              {CONTINGENCIA.map((paso, indice) => (
                 <div
                   key={paso.numero}
                   className="flex items-center gap-3 rounded-xl bg-tinta/15 px-4 py-3"
                 >
-                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${paso.color}`} />
+                  <span
+                    className={`animar-titilar h-2.5 w-2.5 shrink-0 rounded-full ${paso.color}`}
+                    style={retraso(indice * 220)}
+                  />
                   <span className="font-mono text-[10px] text-maiz">
                     {paso.numero}
                   </span>
@@ -306,7 +357,7 @@ export default function Home() {
                 </div>
               ))}
             </div>
-          </div>
+          </Revelar>
         </section>
       </main>
 

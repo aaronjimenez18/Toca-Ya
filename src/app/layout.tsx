@@ -22,7 +22,7 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   title: "TocaYa — Cobra en 3 segundos",
   description:
-    "Cobros CoDi por voz para puestos de comida: el taquero habla, el cliente toca y la bocina canta el pago. Hackatón México 2026.",
+    "Cobros CoDi por voz para puestos de comida: el taquero habla, el cliente toca y la bocina confirma el pago. Hackatón México 2026.",
   applicationName: "TocaYa",
 };
 

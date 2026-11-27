@@ -10,6 +10,8 @@
   --cielo: #0e8fa3;
   --crema: #fff0c7;
   --card: #fffdf6;
+  --curva: cubic-bezier(0.22, 1, 0.36, 1);
+  --curva-rebote: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @theme inline {
@@ -29,12 +31,26 @@
 
 html {
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+  overflow-x: hidden;
+  /* Respeta el "notch" en móviles sin desplazar el contenido en escritorio. */
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Pestañas desplazables sin barra visible en móvil. */
+.sin-scrollbar {
+  scrollbar-width: none;
+}
+.sin-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Grano de papel: textura artesanal sin añadir color a la imagen */
@@ -133,7 +149,8 @@ body::before {
 }
 
 .animar-entrada {
-  animation: hero-entrada 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hero-entrada 900ms var(--curva) both;
+  animation-delay: var(--retraso, 0ms);
 }
 
 @keyframes hero-flotar {
@@ -146,9 +163,275 @@ body::before {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Animaciones de la identidad TocaYa                                  */
+/* ------------------------------------------------------------------ */
+
+/* Revelado al llegar a la sección (lo activa el componente Revelar). */
+@keyframes subir-suave {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.revelar {
+  transition:
+    opacity 750ms var(--curva),
+    transform 750ms var(--curva);
+  transition-delay: var(--retraso, 0ms);
+}
+
+.revelar-oculto {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: none;
+}
+
+/* Brillo que recorre los botones principales al pasar el cursor. */
+.boton-brillo {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.boton-brillo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.42),
+    transparent
+  );
+  transform: translateX(-130%) skewX(-18deg);
+  transition: transform 750ms var(--curva);
+  pointer-events: none;
+}
+
+.boton-brillo:hover::after {
+  transform: translateX(130%) skewX(-18deg);
+}
+
+/* Barras que "escuchan" mientras el micrófono está activo. */
+@keyframes barra-sonido {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.barra-sonido {
+  transform-origin: center;
+  animation: barra-sonido 720ms ease-in-out infinite;
+  animation-delay: var(--retraso, 0ms);
+}
+
+/* El monto se "revela" cuando cambia, como si se escribiera al vapor. */
+@keyframes monto-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.animar-monto {
+  animation: monto-entrar 480ms var(--curva) both;
+}
+
+/* Barrido de maíz sobre la tarjeta del cobro activo. */
+@keyframes barrido {
+  from {
+    transform: translateX(-130%) skewX(-16deg);
+  }
+  to {
+    transform: translateX(130%) skewX(-16deg);
+  }
+}
+
+.animar-barrido {
+  position: relative;
+  overflow: hidden;
+}
+
+.animar-barrido::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 179, 0, 0.22),
+    transparent
+  );
+  animation: barrido 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Sello de "¡Pagado!" con entrada elástica. */
+@keyframes sello {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-22deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+.animar-sello {
+  animation: sello 720ms var(--curva-rebote) both;
+  animation-delay: var(--retraso, 0ms);
+}
+
+/* Confeti artesanal: papelitos de colores que caen al confirmar el pago. */
+@keyframes confeti-caida {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12vh, 0) rotate(0);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--deriva, 0px), 78vh, 0)
+      rotate(var(--giro, 420deg));
+  }
+}
+
+.confeti {
+  position: absolute;
+  top: 0;
+  left: var(--x, 50%);
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confeti-caida var(--dur, 2s) cubic-bezier(0.25, 0.6, 0.4, 1)
+    both;
+  animation-delay: var(--retraso, 0ms);
+}
+
+/* Detalles vivos del bloque de contingencia. */
+@keyframes flotar-blob {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(18px, -14px);
+  }
+}
+
+.animar-blob {
+  animation: flotar-blob 9s ease-in-out infinite;
+  animation-delay: var(--retraso, 0ms);
+}
+
+@keyframes destello-linea {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scaleX(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1.06);
+  }
+}
+
+.animar-linea {
+  transform-origin: center;
+  animation: destello-linea 2.4s ease-in-out infinite;
+  animation-delay: var(--retraso, 0ms);
+}
+
+@keyframes titilar {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.animar-titilar {
+  animation: titilar 1.4s ease-in-out infinite;
+  animation-delay: var(--retraso, 0ms);
+}
+
+@keyframes sacudida {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-7deg);
+  }
+  75% {
+    transform: rotate(7deg);
+  }
+}
+
+.animar-sacudida {
+  animation: sacudida 600ms ease-in-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animar-entrada,
-  .hero-imagen {
+  .hero-imagen,
+  .animar-pago,
+  .animar-onda::after,
+  .revelar,
+  .boton-brillo::after,
+  .barra-sonido,
+  .animar-monto,
+  .animar-barrido::after,
+  .animar-sello,
+  .confeti,
+  .animar-blob,
+  .animar-linea,
+  .animar-titilar,
+  .animar-sacudida {
     animation: none !important;
+    transition: none !important;
+  }
+
+  .animar-onda::after,
+  .boton-brillo::after,
+  .animar-barrido::after {
+    display: none;
+  }
+
+  .revelar-oculto,
+  .animar-entrada,
+  .animar-sello,
+  .animar-monto {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
   }
 }

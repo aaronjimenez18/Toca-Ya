@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import Confeti from "@/components/Confeti";
 import QrLink from "@/components/QrLink";
 import { PUESTO_DEMO } from "@/lib/config";
 import logoImg from "@/app/assets/images/logo-mark.webp";
@@ -77,6 +84,7 @@ export default function PuestoPage() {
   const [valorManual, setValorManual] = useState("");
   const [origen, setOrigen] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("aceptados");
+  const [celebrando, setCelebrando] = useState(false);
 
   const {
     cobros,
@@ -91,6 +99,9 @@ export default function PuestoPage() {
   const pagadosVistosRef = useRef<Set<string>>(new Set());
   const audioPagadoRef = useRef<HTMLAudioElement | null>(null);
   const audioCanceladoRef = useRef<HTMLAudioElement | null>(null);
+  const temporizadorConfetiRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   useEffect(() => {
     const pagado = new Audio(SONIDO_PAGADO);
@@ -111,10 +122,26 @@ export default function PuestoPage() {
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (temporizadorConfetiRef.current) {
+        clearTimeout(temporizadorConfetiRef.current);
+      }
+    };
+  }, []);
+
   const anunciarPagado = useCallback(
     (monto: number) => {
       const mensaje = `¡Pagado! ${montoParaVoz(monto)} recibidos`;
       const audio = audioPagadoRef.current;
+
+      setCelebrando(true);
+      if (temporizadorConfetiRef.current) {
+        clearTimeout(temporizadorConfetiRef.current);
+      }
+      temporizadorConfetiRef.current = setTimeout(() => {
+        setCelebrando(false);
+      }, 2200);
 
       if (!audio) {
         hablar(mensaje);
@@ -243,7 +270,7 @@ export default function PuestoPage() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="mx-auto flex w-full max-w-xl items-center justify-between px-5 py-6">
+      <header className="mx-auto flex w-full max-w-xl items-center justify-between gap-3 px-5 py-5 sm:py-6">
         <Link
           href="/"
           aria-label="Volver al inicio"
@@ -261,7 +288,7 @@ export default function PuestoPage() {
             className="h-8 w-auto object-contain"
           />
         </Link>
-        <span className="inline-flex items-center gap-2 rounded-full border border-verde/25 bg-verde/10 px-3 py-1 text-[11px] font-bold text-verde">
+        <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-verde/25 bg-verde/10 px-3 py-1 text-[10px] font-bold text-verde sm:text-[11px]">
           <span className="h-2 w-2 animate-pulse rounded-full bg-verde" />
           Puesto en línea
         </span>
@@ -269,7 +296,7 @@ export default function PuestoPage() {
 
       <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-5 pb-16">
         {/* Tarjeta principal */}
-        <section className="tarjeta-artesanal border-t-4 border-chile p-6 sm:p-8">
+        <section className="tarjeta-artesanal border-t-4 border-chile p-5 sm:p-8">
           <div className="flex flex-col gap-1">
             <span className="etiqueta">Modo puesto</span>
             <h1 className="font-display text-2xl font-semibold leading-tight">
@@ -281,7 +308,10 @@ export default function PuestoPage() {
           <p className="mt-8 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-stone-400">
             Monto a cobrar
           </p>
-          <p className="mt-1 text-center font-display text-6xl font-semibold tabular-nums tracking-tight sm:text-7xl">
+          <p
+            key={monto}
+            className="animar-monto mt-1 text-center font-display text-[clamp(2.25rem,10vw,4.5rem)] font-semibold leading-tight tabular-nums tracking-tight"
+          >
             {formatearMonto(monto)}
           </p>
 
@@ -291,13 +321,26 @@ export default function PuestoPage() {
               type="button"
               onClick={escuchar}
               disabled={!soportado}
-              className={`relative grid h-24 w-24 place-items-center rounded-full text-white shadow-[0_18px_35px_-18px_rgba(250,2,2,0.9)] transition hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`relative grid h-20 w-20 place-items-center rounded-full text-white shadow-[0_18px_35px_-18px_rgba(250,2,2,0.9)] transition hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 sm:h-24 sm:w-24 ${
                 escuchando ? "animar-onda bg-chile" : "bg-chile"
               }`}
               aria-label="Escuchar el monto por voz"
             >
-              <MicIcono className="h-10 w-10" />
+              <MicIcono className="h-9 w-9 sm:h-10 sm:w-10" />
             </button>
+            {escuchando && (
+              <div aria-hidden className="flex h-6 items-center gap-1">
+                {[0, 1, 2, 3, 4].map((indice) => (
+                  <span
+                    key={indice}
+                    className="barra-sonido h-5 w-1 rounded-full bg-chile"
+                    style={
+                      { "--retraso": `${indice * 90}ms` } as CSSProperties
+                    }
+                  />
+                ))}
+              </div>
+            )}
             <p className="text-center text-sm text-stone-600">
               {escuchando
                 ? "Escuchando… di “cobra ciento cuarenta y cinco pesos”"
@@ -350,7 +393,7 @@ export default function PuestoPage() {
             type="button"
             onClick={() => void crear(monto)}
             disabled={monto <= 0}
-            className="mt-7 w-full rounded-full bg-chile px-5 py-4 text-lg font-semibold text-white shadow-[0_16px_32px_-18px_rgba(250,2,2,0.9)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400 disabled:shadow-none"
+            className="boton-brillo mt-7 w-full rounded-full bg-chile px-5 py-4 text-lg font-semibold text-white shadow-[0_16px_32px_-18px_rgba(250,2,2,0.9)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400 disabled:shadow-none"
           >
             Cobrar {monto > 0 ? formatearMonto(monto) : ""} con CoDi
           </button>
@@ -361,24 +404,24 @@ export default function PuestoPage() {
 
         {/* Cobro activo */}
         {activo && (
-          <section className="tarjeta-artesanal animar-pago border-t-4 border-maiz p-6">
-            <div className="flex items-center justify-between">
-              <span className="rounded-full bg-maiz/25 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">
+          <section className="tarjeta-artesanal animar-pago animar-barrido border-t-4 border-maiz p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="rounded-full bg-maiz/25 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-tinta sm:px-3 sm:text-[11px]">
                 Esperando pago
               </span>
-              <span className="font-display text-2xl font-semibold tabular-nums">
+              <span className="whitespace-nowrap font-display text-xl font-semibold tabular-nums sm:text-2xl">
                 {formatearMonto(activo.monto)}
               </span>
             </div>
 
             <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:justify-between">
-              <div className="flex flex-col items-center gap-2">
+              <div className="flex w-full flex-col items-center gap-2 sm:w-auto">
                 {origen ? (
                   <QrLink valor={`${origen}/pagar/${puesto.id}`} tamano={150} />
                 ) : (
-                  <div className="h-[150px] w-[150px] animate-pulse rounded-2xl bg-crema/40" />
+                  <div className="aspect-square w-[150px] max-w-full animate-pulse rounded-2xl bg-crema/40" />
                 )}
-                <p className="max-w-[180px] break-all text-center text-[10px] font-mono text-stone-400">
+                <p className="max-w-[220px] break-all text-center text-[10px] font-mono text-stone-400 sm:max-w-[180px]">
                   {origen}/pagar/{puesto.id}
                 </p>
               </div>
@@ -421,7 +464,7 @@ export default function PuestoPage() {
         )}
 
         {/* Cobros con pestañas */}
-        <section className="tarjeta-artesanal p-6">
+        <section className="tarjeta-artesanal p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-chile" />
@@ -441,7 +484,7 @@ export default function PuestoPage() {
             </span>
           </div>
 
-          <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
+          <div className="sin-scrollbar mt-5 flex gap-2 overflow-x-auto pb-2">
             {FILTROS.map((opcion) => {
               const activa = opcion.id === filtro;
               return (
@@ -493,6 +536,7 @@ export default function PuestoPage() {
                 ? "Conectando con el puesto…"
                 : "Demo local · comparte el QR para probar"}
         </p>
+        {celebrando && <Confeti />}
       </main>
     </div>
   );
@@ -500,7 +544,7 @@ export default function PuestoPage() {
 
 function FilaCobro({ cobro }: { cobro: Cobro }) {
   return (
-    <li className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-tinta/10 bg-card/60 py-3 pl-5 pr-3 transition hover:border-chile/40 hover:bg-card">
+    <li className="group relative flex items-center justify-between gap-2 overflow-hidden rounded-2xl border border-tinta/10 bg-card/60 py-3 pl-4 pr-2 transition hover:border-chile/40 hover:bg-card sm:gap-3 sm:pl-5 sm:pr-3">
       <span
         className={`absolute inset-y-0 left-0 w-1 ${BARRA_ESTADO[cobro.estado]}`}
       />
@@ -514,9 +558,9 @@ function FilaCobro({ cobro }: { cobro: Cobro }) {
               ? "…"
               : "×"}
         </span>
-        <div>
+        <div className="min-w-0">
           <p
-            className={`font-display text-lg font-semibold tabular-nums ${MONTO_ESTADO[cobro.estado]}`}
+            className={`whitespace-nowrap font-display text-base font-semibold tabular-nums sm:text-lg ${MONTO_ESTADO[cobro.estado]}`}
           >
             {formatearMonto(cobro.monto)}
           </p>
@@ -529,7 +573,7 @@ function FilaCobro({ cobro }: { cobro: Cobro }) {
         </div>
       </div>
       <span
-        className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${ESTILO_ESTADO[cobro.estado]}`}
+        className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wider sm:px-3 ${ESTILO_ESTADO[cobro.estado]}`}
       >
         {ETIQUETA_ESTADO[cobro.estado]}
       </span>

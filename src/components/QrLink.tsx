@@ -46,8 +46,8 @@ export default function QrLink({ valor, tamano = 180, className = "" }: Props) {
   if (!dataUrl) {
     return (
       <div
-        className={`animate-pulse rounded-xl bg-stone-200 ${className}`}
-        style={{ width: tamano, height: tamano }}
+        className={`aspect-square w-full max-w-full animate-pulse rounded-xl bg-stone-200 ${className}`}
+        style={{ maxWidth: tamano }}
       />
     );
   }
@@ -59,7 +59,7 @@ export default function QrLink({ valor, tamano = 180, className = "" }: Props) {
       alt={`Código QR con la dirección ${valor}`}
       width={tamano}
       height={tamano}
-      className={`rounded-xl ${className}`}
+      className={`h-auto w-full max-w-full rounded-xl ${className}`}
     />
   );
 }
