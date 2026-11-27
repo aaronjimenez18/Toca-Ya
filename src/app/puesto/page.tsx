@@ -54,7 +54,6 @@ export default function PuestoPage() {
 
   const [cobros, setCobros] = useState<Cobro[]>([]);
   const [monto, setMonto] = useState(0);
-  const [textoVoz, setTextoVoz] = useState("");
   const [aviso, setAviso] = useState<string | null>(null);
   const [modoManual, setModoManual] = useState(false);
   const [valorManual, setValorManual] = useState("");
@@ -155,7 +154,6 @@ export default function PuestoPage() {
 
   const alEscuchar = useCallback(
     (texto: string) => {
-      setTextoVoz(texto);
       const interpretado = interpretarMonto(texto);
 
       if (!interpretado) {
@@ -249,12 +247,6 @@ export default function PuestoPage() {
                   ? "Toca y dicta el monto"
                   : "Tu navegador no soporta voz. Usa el modo manual."}
             </p>
-
-            {textoVoz && (
-              <p className="rounded-2xl bg-crema/40 px-4 py-2 text-center font-display text-sm italic text-tinta">
-                “{textoVoz}”
-              </p>
-            )}
 
             {(error || aviso) && (
               <p className="rounded-2xl bg-chile/10 px-4 py-2 text-center text-xs font-semibold text-chile">
