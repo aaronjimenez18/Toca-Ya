@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { buscarPuesto } from "@/lib/config";
 import logoImg from "@/app/assets/images/logo-mark.webp";
 import { formatearMonto } from "@/lib/dinero";
-import { pagarCobro, suscribirCobros } from "@/lib/local-store";
+import { cancelarCobro, pagarCobro, suscribirCobros } from "@/lib/local-store";
 import type { Cobro } from "@/lib/types";
 
 export default function PagarCliente({ puestoId }: { puestoId: string }) {
@@ -62,9 +62,6 @@ export default function PagarCliente({ puestoId }: { puestoId: string }) {
             </p>
           </div>
         </div>
-        <span className="rounded-full border border-verde/25 bg-verde/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-verde">
-          CoDi
-        </span>
       </header>
 
       {cargando && (
@@ -116,9 +113,17 @@ export default function PagarCliente({ puestoId }: { puestoId: string }) {
             Pagar {formatearMonto(pendiente.monto)}
           </button>
 
-          <p className="mt-4 text-[11px] font-semibold text-stone-400">
-            Pago CoDi · Demo del Hackatón México 2026
-          </p>
+          <button
+            type="button"
+            onClick={() => {
+              const audio = new Audio("/sonidos/pago-cancelado.mp3");
+              void audio.play().catch(() => {});
+              cancelarCobro(pendiente.id);
+            }}
+            className="mt-3 w-full rounded-full border border-tinta/20 px-5 py-3 text-sm font-semibold text-stone-500 transition hover:border-chile hover:text-chile"
+          >
+            Cancelar cobro
+          </button>
         </section>
       )}
 
