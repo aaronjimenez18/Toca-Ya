@@ -23,8 +23,10 @@ Para que el celular del cliente vea el cobro que dicta el puesto en otra laptop,
 
    | Variable | Valor |
    | --- | --- |
-   | `NEXT_PUBLIC_SUPABASE_URL` | Project URL de Supabase |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Service role key (solo servidor; **nunca** la expongas al navegador) |
+   | `NEXT_PRIVATE_SUPABASE_URL` | Project URL de Supabase |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Service role key / `sb_secret_...` (solo servidor; **nunca** la expongas al navegador) |
+
+   La URL también puede llamarse `NEXT_PUBLIC_SUPABASE_URL` o `SUPABASE_URL`; el código acepta las tres. Sin el prefijo `NEXT_PUBLIC_`, Next.js no inyecta el valor en el JavaScript del navegador.
 
 4. Haz redeploy. Verifica en `https://TU-DOMINIO/api/estado` que salga `"almacen":"supabase"` y `"compartido":true`.
 

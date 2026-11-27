@@ -11,21 +11,30 @@ import type {
 const LIMITE_LISTA = 30;
 
 /**
+ * La URL se usa solo en el servidor. Aceptamos el nombre privado como
+ * principal y el público por compatibilidad con despliegues anteriores.
+ */
+function urlSupabase(): string | undefined {
+  return (
+    process.env.NEXT_PRIVATE_SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    process.env.SUPABASE_URL
+  );
+}
+
+/**
  * La app funciona con Supabase cuando hay credenciales. Sin ellas usa un
  * almacén en memoria, útil para desarrollo local y para las pruebas, pero
  * NO persistente entre invocaciones de un servidor serverless.
  */
 export function almacenConfigurado(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY
-  );
+  return Boolean(urlSupabase() && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
 let clienteSupabase: SupabaseClient | null = null;
 
 function supabase(): SupabaseClient {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = urlSupabase();
   const llave = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !llave) {

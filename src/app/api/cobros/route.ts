@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     return Response.json(
       {
         error:
-          "El demo compartido necesita Supabase. Configura NEXT_PUBLIC_SUPABASE_URL " +
+          "El demo compartido necesita Supabase. Configura NEXT_PRIVATE_SUPABASE_URL " +
           "y SUPABASE_SERVICE_ROLE_KEY en Vercel, o PEY_API_KEY para cobrar con CoDi real.",
         codigo: "ALMACEN_NO_CONFIGURADO",
       },
