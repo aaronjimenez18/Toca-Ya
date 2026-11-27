@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { buscarPuesto } from "@/lib/config";
+import logoImg from "@/app/assets/images/logo-mark.webp";
 import { formatearMonto } from "@/lib/dinero";
 import { pagarCobro, suscribirCobros } from "@/lib/local-store";
 import type { Cobro } from "@/lib/types";
@@ -26,83 +28,90 @@ export default function PagarCliente({ puestoId }: { puestoId: string }) {
   if (!puesto) {
     return (
       <Marco>
-        <div className="rounded-3xl border-2 border-tinta bg-white p-8 text-center shadow-[6px_6px_0_0_#1c1917]">
-          <p className="text-4xl">🤔</p>
-          <h1 className="mt-3 text-xl font-black">Puesto no encontrado</h1>
+        <section className="tarjeta-artesanal border-t-4 border-chile p-8 text-center">
+          <span className="font-display text-4xl font-semibold text-chile">
+            ?
+          </span>
+          <h1 className="mt-3 font-display text-2xl font-semibold">
+            Puesto no encontrado
+          </h1>
           <p className="mt-2 text-sm text-stone-500">
             Revisa el QR o pide al vendedor el enlace correcto.
           </p>
           <Link
             href="/"
-            className="mt-6 inline-block rounded-full border-2 border-tinta bg-maiz px-5 py-2.5 text-sm font-black shadow-[3px_3px_0_0_#1c1917]"
+            className="mt-6 inline-block rounded-full bg-maiz px-5 py-2.5 text-sm font-semibold text-tinta transition hover:-translate-y-0.5"
           >
             Volver al inicio
           </Link>
-        </div>
+        </section>
       </Marco>
     );
   }
 
   return (
     <Marco>
-      <header className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-xl border-2 border-tinta bg-crema text-lg">
-            {puesto.emoji}
-          </span>
+      <header className="mb-5 flex items-center justify-between">
+        <div className="flex items-center gap-3">
           <div>
-            <p className="text-sm font-black leading-tight">{puesto.nombre}</p>
+            <p className="font-display text-sm font-semibold leading-tight">
+              {puesto.nombre}
+            </p>
             <p className="text-[10px] font-semibold text-stone-400">
               {puesto.giro}
             </p>
           </div>
         </div>
-        <span className="rounded-full border border-verde/20 bg-verde/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-verde">
+        <span className="rounded-full border border-verde/25 bg-verde/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-verde">
           CoDi
         </span>
       </header>
 
       {cargando && (
-        <section className="rounded-3xl border-2 border-tinta bg-white p-8 text-center shadow-[6px_6px_0_0_#1c1917]">
+        <section className="tarjeta-artesanal p-8 text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-stone-200 border-t-chile" />
-          <p className="mt-4 text-sm font-bold text-stone-500">
+          <p className="mt-4 text-sm text-stone-500">
             Conectando con el puesto…
           </p>
         </section>
       )}
 
       {!cargando && !ultimo && (
-        <section className="rounded-3xl border-2 border-tinta bg-white p-8 text-center shadow-[6px_6px_0_0_#1c1917]">
-          <p className="text-4xl">🧾</p>
-          <h1 className="mt-3 text-xl font-black">Esperando tu cobro</h1>
-          <p className="mt-2 text-sm text-stone-500">
+        <section className="tarjeta-artesanal border-t-4 border-maiz p-8 text-center">
+          <span className="font-display text-4xl font-semibold text-maiz">
+            …
+          </span>
+          <h1 className="mt-3 font-display text-2xl font-semibold">
+            Esperando tu cobro
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-stone-500">
             El vendedor todavía no genera el cobro. Esta pantalla se actualizará
             sola en cuanto lo haga.
           </p>
           <div className="mt-6 flex items-center justify-center gap-1.5">
-            <span className="h-2 w-2 animate-bounce rounded-full bg-maiz [animation-delay:-0.3s]" />
+            <span className="h-2 w-2 animate-bounce rounded-full bg-chile [animation-delay:-0.3s]" />
             <span className="h-2 w-2 animate-bounce rounded-full bg-maiz [animation-delay:-0.15s]" />
-            <span className="h-2 w-2 animate-bounce rounded-full bg-maiz" />
+            <span className="h-2 w-2 animate-bounce rounded-full bg-verde" />
           </div>
         </section>
       )}
 
       {pendiente && (
-        <section className="rounded-3xl border-2 border-tinta bg-white p-6 text-center shadow-[6px_6px_0_0_#1c1917]">
-          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-stone-400">
+        <section className="tarjeta-artesanal border-t-4 border-chile p-6 text-center sm:p-8">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-stone-400">
             Total a pagar
           </p>
-          <p className="mt-2 text-6xl font-black tabular-nums tracking-tight">
+          <p className="mt-2 font-display text-6xl font-semibold tabular-nums tracking-tight">
             {formatearMonto(pendiente.monto)}
           </p>
-          <p className="mt-2 text-sm font-semibold text-stone-500">
+          <p className="mt-2 font-display text-sm italic text-stone-500">
             {pendiente.concepto}
           </p>
 
           <button
             type="button"
             onClick={() => pagarCobro(pendiente.id, `demo-${Date.now()}`)}
-            className="mt-7 w-full rounded-2xl border-2 border-tinta bg-chile px-5 py-4 text-lg font-black text-white shadow-[4px_4px_0_0_#1c1917] transition hover:-translate-y-0.5"
+            className="mt-7 w-full rounded-full bg-chile px-5 py-4 text-lg font-semibold text-white shadow-[0_16px_32px_-18px_rgba(250,2,2,0.9)] transition hover:-translate-y-0.5"
           >
             Pagar {formatearMonto(pendiente.monto)}
           </button>
@@ -114,29 +123,57 @@ export default function PagarCliente({ puestoId }: { puestoId: string }) {
       )}
 
       {pagado && (
-        <section className="rounded-3xl border-2 border-verde bg-white p-8 text-center shadow-[6px_6px_0_0_#059669]">
-          <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-verde text-4xl text-white">
-            ✓
-          </span>
-          <h1 className="mt-5 text-2xl font-black text-verde">¡Pagado!</h1>
-          <p className="mt-1 text-4xl font-black tabular-nums">
-            {formatearMonto(pagado.monto)}
-          </p>
-          <p className="mt-3 text-sm font-semibold text-stone-500">
-            La bocina del puesto ya anunció tu pago.
-          </p>
-          {pagado.transaction_id && (
-            <p className="mt-4 break-all rounded-xl bg-stone-50 px-3 py-2 text-[10px] font-mono text-stone-400">
-              Transacción: {pagado.transaction_id}
+        <section className="tarjeta-artesanal relative overflow-hidden border-t-4 border-verde p-8 text-center">
+          <div
+            aria-hidden
+            className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-maiz/25 blur-2xl"
+          />
+          <div
+            aria-hidden
+            className="absolute -bottom-12 -left-10 h-32 w-32 rounded-full bg-chile/10 blur-2xl"
+          />
+          <div className="relative flex flex-col items-center">
+            <span className="grid h-20 w-20 place-items-center rounded-full bg-verde font-display text-4xl font-semibold text-white shadow-[0_18px_36px_-16px_rgba(8,139,77,0.9)]">
+              ✓
+            </span>
+            <span className="etiqueta mt-6 text-verde">Pago confirmado</span>
+            <h1 className="mt-2 font-display text-3xl font-semibold text-tinta">
+              ¡Pagado!
+            </h1>
+            <p className="mt-1 font-display text-5xl font-semibold tabular-nums tracking-tight text-chile">
+              {formatearMonto(pagado.monto)}
             </p>
-          )}
+            <p className="mt-4 max-w-xs font-display text-sm italic text-stone-600">
+              La bocina del puesto ya anunció tu pago.
+            </p>
+            {pagado.transaction_id && (
+              <div className="mt-6 w-full rounded-2xl bg-crema/45 px-4 py-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-500">
+                  Transacción
+                </p>
+                <p className="mt-1 break-all font-mono text-[11px] text-tinta">
+                  {pagado.transaction_id}
+                </p>
+              </div>
+            )}
+            <div className="mt-6 flex w-full gap-1">
+              <span className="h-0.5 flex-1 bg-chile" />
+              <span className="h-0.5 flex-1 bg-maiz" />
+              <span className="h-0.5 flex-1 bg-verde" />
+              <span className="h-0.5 flex-1 bg-cielo" />
+            </div>
+          </div>
         </section>
       )}
 
       {!cargando && ultimo?.estado === "cancelado" && (
-        <section className="rounded-3xl border-2 border-tinta bg-white p-8 text-center shadow-[6px_6px_0_0_#1c1917]">
-          <p className="text-4xl">🙈</p>
-          <h1 className="mt-3 text-xl font-black">Cobro cancelado</h1>
+        <section className="tarjeta-artesanal border-t-4 border-stone-300 p-8 text-center">
+          <span className="font-display text-4xl font-semibold text-stone-400">
+            ×
+          </span>
+          <h1 className="mt-3 font-display text-2xl font-semibold">
+            Cobro cancelado
+          </h1>
           <p className="mt-2 text-sm text-stone-500">
             El vendedor canceló el cobro. Pídele que genere uno nuevo.
           </p>
@@ -152,8 +189,28 @@ export default function PagarCliente({ puestoId }: { puestoId: string }) {
 
 function Marco({ children }: { children: React.ReactNode }) {
   return (
-    <div className="fondo-puntos flex min-h-full flex-col">
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
+    <div className="flex min-h-full flex-col">
+      <div className="mx-auto flex w-full max-w-md items-center justify-between px-5 py-6">
+        <Link
+          href="/"
+          aria-label="Volver al inicio"
+          className="group flex items-center gap-2"
+        >
+          <span
+            aria-hidden
+            className="font-display text-lg text-chile transition group-hover:-translate-x-1"
+          >
+            ←
+          </span>
+          <Image
+            src={logoImg}
+            alt="TocaYa"
+            className="h-8 w-auto object-contain"
+          />
+        </Link>
+        <span className="etiqueta">Cobro CoDi</span>
+      </div>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 pb-12">
         {children}
       </main>
     </div>

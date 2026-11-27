@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import QrLink from "@/components/QrLink";
 import { PUESTO_DEMO } from "@/lib/config";
+import logoImg from "@/app/assets/images/logo-mark.webp";
 import { formatearMonto, interpretarMonto, montoParaVoz } from "@/lib/dinero";
 import {
   cancelarCobro,
@@ -15,9 +17,27 @@ import { useReconocimientoVoz, useVozSintetica } from "@/hooks/useSpeech";
 import type { Cobro } from "@/lib/types";
 
 const ESTILO_ESTADO: Record<Cobro["estado"], string> = {
+  pagado: "bg-verde text-white",
+  pendiente: "bg-maiz text-tinta",
+  cancelado: "bg-stone-200 text-stone-500",
+};
+
+const BARRA_ESTADO: Record<Cobro["estado"], string> = {
+  pagado: "bg-verde",
+  pendiente: "bg-maiz",
+  cancelado: "bg-stone-300",
+};
+
+const ICONO_ESTADO: Record<Cobro["estado"], string> = {
   pagado: "bg-verde/10 text-verde",
-  pendiente: "bg-maiz/20 text-amber-700",
+  pendiente: "bg-maiz/25 text-tinta",
   cancelado: "bg-stone-100 text-stone-400",
+};
+
+const MONTO_ESTADO: Record<Cobro["estado"], string> = {
+  pagado: "text-verde",
+  pendiente: "text-tinta",
+  cancelado: "text-stone-400",
 };
 
 const ETIQUETA_ESTADO: Record<Cobro["estado"], string> = {
@@ -75,6 +95,9 @@ export default function PuestoPage() {
 
   const activo = cobros.find((cobro) => cobro.estado === "pendiente") ?? null;
   const recientes = cobros.slice(0, 6);
+  const totalPagado = cobros
+    .filter((cobro) => cobro.estado === "pagado")
+    .reduce((total, cobro) => total + cobro.monto, 0);
 
   const crear = useCallback(
     (valor: number) => {
@@ -123,57 +146,63 @@ export default function PuestoPage() {
   };
 
   return (
-    <div className="fondo-puntos flex min-h-full flex-col">
-      <header className="mx-auto flex w-full max-w-xl items-center justify-between px-4 py-5">
+    <div className="flex min-h-full flex-col">
+      <header className="mx-auto flex w-full max-w-xl items-center justify-between px-5 py-6">
         <Link
           href="/"
-          className="text-sm font-bold text-stone-500 transition hover:text-tinta"
+          aria-label="Volver al inicio"
+          className="group flex items-center gap-2"
         >
-          ← TocaYa
+          <span
+            aria-hidden
+            className="font-display text-lg text-chile transition group-hover:-translate-x-1"
+          >
+            ←
+          </span>
+          <Image
+            src={logoImg}
+            alt="TocaYa"
+            className="h-8 w-auto object-contain"
+          />
         </Link>
-        <span className="inline-flex items-center gap-2 rounded-full border border-verde/20 bg-verde/10 px-3 py-1 text-xs font-black text-verde">
+        <span className="inline-flex items-center gap-2 rounded-full border border-verde/25 bg-verde/10 px-3 py-1 text-[11px] font-bold text-verde">
           <span className="h-2 w-2 animate-pulse rounded-full bg-verde" />
           Puesto en línea
         </span>
       </header>
 
-      <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pb-16">
+      <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-5 pb-16">
         {/* Tarjeta principal */}
-        <section className="rounded-3xl border-2 border-tinta bg-white p-6 shadow-[6px_6px_0_0_#1c1917]">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-xl font-black leading-tight">
-                {puesto.nombre}
-              </h1>
-              <p className="text-xs font-semibold text-stone-400">
-                {puesto.giro}
-              </p>
-            </div>
+        <section className="tarjeta-artesanal border-t-4 border-chile p-6 sm:p-8">
+          <div className="flex flex-col gap-1">
+            <span className="etiqueta">Modo puesto</span>
+            <h1 className="font-display text-2xl font-semibold leading-tight">
+              {puesto.nombre}
+            </h1>
+            <p className="text-xs font-semibold text-stone-400">{puesto.giro}</p>
           </div>
 
-          <p className="mt-7 text-center text-[11px] font-black uppercase tracking-[0.2em] text-stone-400">
+          <p className="mt-8 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-stone-400">
             Monto a cobrar
           </p>
-          <p className="mt-1 text-center text-6xl font-black tabular-nums tracking-tight sm:text-7xl">
+          <p className="mt-1 text-center font-display text-6xl font-semibold tabular-nums tracking-tight sm:text-7xl">
             {formatearMonto(monto)}
           </p>
 
           {/* Voz */}
-          <div className="mt-6 flex flex-col items-center gap-3">
+          <div className="mt-7 flex flex-col items-center gap-4">
             <button
               type="button"
               onClick={escuchar}
               disabled={!soportado}
-              className={`relative grid h-24 w-24 place-items-center rounded-full border-2 border-tinta text-white shadow-[4px_4px_0_0_#1c1917] transition active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 ${
-                escuchando
-                  ? "animar-onda bg-chile"
-                  : "bg-chile hover:bg-rose-600"
+              className={`relative grid h-24 w-24 place-items-center rounded-full text-white shadow-[0_18px_35px_-18px_rgba(250,2,2,0.9)] transition hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 ${
+                escuchando ? "animar-onda bg-chile" : "bg-chile"
               }`}
               aria-label="Escuchar el monto por voz"
             >
               <MicIcono className="h-10 w-10" />
             </button>
-            <p className="text-sm font-bold text-stone-500">
+            <p className="text-center text-sm text-stone-600">
               {escuchando
                 ? "Escuchando… di “cobra ciento cuarenta y cinco pesos”"
                 : soportado
@@ -182,13 +211,13 @@ export default function PuestoPage() {
             </p>
 
             {textoVoz && (
-              <p className="rounded-2xl bg-stone-100 px-4 py-2 text-center text-sm font-semibold text-stone-600">
+              <p className="rounded-2xl bg-crema/40 px-4 py-2 text-center font-display text-sm italic text-tinta">
                 “{textoVoz}”
               </p>
             )}
 
             {(error || aviso) && (
-              <p className="rounded-2xl bg-chile/10 px-4 py-2 text-center text-xs font-bold text-chile">
+              <p className="rounded-2xl bg-chile/10 px-4 py-2 text-center text-xs font-semibold text-chile">
                 {error ?? aviso}
               </p>
             )}
@@ -196,7 +225,7 @@ export default function PuestoPage() {
             <button
               type="button"
               onClick={() => setModoManual((valor) => !valor)}
-              className="text-xs font-bold text-stone-400 underline underline-offset-4 transition hover:text-tinta"
+              className="text-xs font-semibold text-stone-500 underline decoration-maiz decoration-2 underline-offset-4 transition hover:text-tinta"
             >
               {modoManual ? "Ocultar teclado" : "Escribir monto manualmente"}
             </button>
@@ -214,12 +243,12 @@ export default function PuestoPage() {
                     if (evento.key === "Enter") usarManual();
                   }}
                   placeholder="145.00"
-                  className="w-full rounded-2xl border-2 border-tinta bg-white px-4 py-3 text-lg font-black tabular-nums outline-none focus:ring-2 focus:ring-maiz"
+                  className="w-full rounded-2xl border border-tinta/20 bg-card px-4 py-3 font-display text-lg font-semibold tabular-nums outline-none focus:border-chile focus:ring-2 focus:ring-maiz/40"
                 />
                 <button
                   type="button"
                   onClick={usarManual}
-                  className="rounded-2xl border-2 border-tinta bg-maiz px-4 py-3 text-sm font-black shadow-[3px_3px_0_0_#1c1917] transition hover:-translate-y-0.5"
+                  className="rounded-full bg-maiz px-5 py-3 text-sm font-semibold text-tinta transition hover:-translate-y-0.5"
                 >
                   Usar
                 </button>
@@ -231,54 +260,54 @@ export default function PuestoPage() {
             type="button"
             onClick={() => crear(monto)}
             disabled={monto <= 0}
-            className="mt-6 w-full rounded-2xl border-2 border-tinta bg-chile px-5 py-4 text-lg font-black text-white shadow-[4px_4px_0_0_#1c1917] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400 disabled:shadow-none"
+            className="mt-7 w-full rounded-full bg-chile px-5 py-4 text-lg font-semibold text-white shadow-[0_16px_32px_-18px_rgba(250,2,2,0.9)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400 disabled:shadow-none"
           >
             Cobrar {monto > 0 ? formatearMonto(monto) : ""} con CoDi
           </button>
-          <p className="mt-3 text-center text-[11px] font-semibold text-stone-400">
+          <p className="mt-3 text-center text-[11px] text-stone-400">
             El cliente escanea el QR o toca el sticker NFC del puesto.
           </p>
         </section>
 
         {/* Cobro activo */}
         {activo && (
-          <section className="animar-pago rounded-3xl border-2 border-maiz bg-white p-5 shadow-[6px_6px_0_0_#f59e0b]">
+          <section className="tarjeta-artesanal animar-pago border-t-4 border-maiz p-6">
             <div className="flex items-center justify-between">
-              <span className="rounded-full bg-maiz/20 px-3 py-1 text-[11px] font-black uppercase tracking-widest text-amber-700">
+              <span className="rounded-full bg-maiz/25 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-tinta">
                 Esperando pago
               </span>
-              <span className="text-2xl font-black tabular-nums">
+              <span className="font-display text-2xl font-semibold tabular-nums">
                 {formatearMonto(activo.monto)}
               </span>
             </div>
 
-            <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex flex-col items-center gap-2">
                 {origen ? (
                   <QrLink valor={`${origen}/pagar/${puesto.id}`} tamano={150} />
                 ) : (
-                  <div className="h-[150px] w-[150px] animate-pulse rounded-xl bg-stone-200" />
+                  <div className="h-[150px] w-[150px] animate-pulse rounded-2xl bg-crema/40" />
                 )}
-                <p className="max-w-[180px] break-all text-center text-[10px] font-semibold text-stone-400">
+                <p className="max-w-[180px] break-all text-center text-[10px] font-mono text-stone-400">
                   {origen}/pagar/{puesto.id}
                 </p>
               </div>
 
-              <div className="flex w-full flex-col gap-2 sm:max-w-[180px]">
-                <p className="text-center text-xs font-semibold text-stone-500 sm:text-left">
+              <div className="flex w-full flex-col gap-2 sm:max-w-[190px]">
+                <p className="text-center text-xs leading-relaxed text-stone-600 sm:text-left">
                   Muestra este QR al cliente o deja que toque el sticker NFC.
                 </p>
                 <button
                   type="button"
                   onClick={() => pagarCobro(activo.id, `demo-${Date.now()}`)}
-                  className="rounded-xl border-2 border-tinta bg-verde px-4 py-2.5 text-sm font-black text-white shadow-[3px_3px_0_0_#1c1917] transition hover:-translate-y-0.5"
+                  className="rounded-full bg-verde px-4 py-2.5 text-sm font-semibold text-white shadow-[0_12px_26px_-16px_rgba(8,139,77,0.9)] transition hover:-translate-y-0.5"
                 >
                   Simular pago (demo)
                 </button>
                 <button
                   type="button"
                   onClick={() => cancelarCobro(activo.id)}
-                  className="rounded-xl border-2 border-stone-300 bg-white px-4 py-2.5 text-sm font-bold text-stone-500 transition hover:border-tinta hover:text-tinta"
+                  className="rounded-full border border-tinta/20 px-4 py-2.5 text-sm font-semibold text-stone-500 transition hover:border-chile hover:text-chile"
                 >
                   Cancelar cobro
                 </button>
@@ -288,36 +317,57 @@ export default function PuestoPage() {
         )}
 
         {/* Cobros recientes */}
-        <section className="rounded-3xl border-2 border-tinta bg-white p-5 shadow-[4px_4px_0_0_#1c1917]">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black uppercase tracking-widest text-stone-400">
-              Cobros recientes
-            </h2>
-            <span className="text-xs font-bold text-stone-400">
+        <section className="tarjeta-artesanal p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-chile" />
+              <h2 className="etiqueta">Cobros recientes</h2>
+            </div>
+            <span className="rounded-full bg-crema/40 px-3 py-1 text-[11px] font-bold text-tinta">
               {cobros.length} hoy
             </span>
           </div>
 
+          <div className="mt-4 flex items-center justify-between rounded-2xl bg-verde/5 px-4 py-3">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-stone-500">
+              Cobrado hoy
+            </span>
+            <span className="font-display text-xl font-semibold tabular-nums text-chile">
+              {formatearMonto(totalPagado)}
+            </span>
+          </div>
+
           {recientes.length === 0 ? (
-            <p className="mt-4 rounded-2xl bg-stone-50 px-4 py-6 text-center text-sm text-stone-400">
-              Aún no hay cobros. Dicta un monto para empezar.
+            <p className="mt-4 rounded-2xl border border-dashed border-maiz/60 bg-maiz/10 px-4 py-6 text-center text-sm text-stone-600">
+              Aún no hay cobros. Dicta un monto y el mercado empieza a sonar.
             </p>
           ) : (
-            <ul className="mt-3 divide-y divide-stone-100">
+            <ul className="mt-4 flex flex-col gap-2">
               {recientes.map((cobro) => (
                 <li
                   key={cobro.id}
-                  className="flex items-center justify-between py-3"
+                  className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-tinta/10 bg-card/60 py-3 pl-5 pr-3 transition hover:border-chile/40 hover:bg-card"
                 >
+                  <span
+                    className={`absolute inset-y-0 left-0 w-1 ${BARRA_ESTADO[cobro.estado]}`}
+                  />
                   <div className="flex items-center gap-3">
-                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-stone-100 text-sm">
-                      {cobro.estado === "pagado" ? "✓" : "🧾"}
+                    <span
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full font-display text-base font-semibold ${ICONO_ESTADO[cobro.estado]}`}
+                    >
+                      {cobro.estado === "pagado"
+                        ? "✓"
+                        : cobro.estado === "pendiente"
+                          ? "…"
+                          : "×"}
                     </span>
                     <div>
-                      <p className="text-sm font-black tabular-nums">
+                      <p
+                        className={`font-display text-lg font-semibold tabular-nums ${MONTO_ESTADO[cobro.estado]}`}
+                      >
                         {formatearMonto(cobro.monto)}
                       </p>
-                      <p className="text-[11px] font-semibold text-stone-400">
+                      <p className="text-[11px] text-stone-400">
                         {new Date(cobro.creado_en).toLocaleTimeString("es-MX", {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -326,7 +376,7 @@ export default function PuestoPage() {
                     </div>
                   </div>
                   <span
-                    className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${ESTILO_ESTADO[cobro.estado]}`}
+                    className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${ESTILO_ESTADO[cobro.estado]}`}
                   >
                     {ETIQUETA_ESTADO[cobro.estado]}
                   </span>

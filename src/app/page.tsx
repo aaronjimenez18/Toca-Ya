@@ -34,6 +34,12 @@ const PASOS = [
   },
 ];
 
+const CONTINGENCIA = [
+  { numero: "01", texto: "Sin señal", color: "bg-chile" },
+  { numero: "02", texto: "Cobro guardado", color: "bg-maiz" },
+  { numero: "03", texto: "Bitácora lista", color: "bg-crema" },
+];
+
 const BENEFICIOS = [
   {
     titulo: "Sin comisiones de terminal",
@@ -105,7 +111,7 @@ export default function Home() {
                 <span className="h-2 w-2 rounded-full bg-verde" />
                 <span className="h-2 w-2 rounded-full bg-cielo" />
               </span>
-              Hackatón México 2026 · CoDi + API de pey
+              Prototipo del Hackatón México 2026
             </span>
             <h1 className="font-display text-5xl font-semibold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-[4.4rem]">
               Tu negocio <span className="italic text-chile">cobra</span>.
@@ -135,9 +141,6 @@ export default function Home() {
                 </span>
               </Link>
             </div>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-stone-400">
-              Prototipo del Hackatón México 2026
-            </p>
           </div>
 
           <figure className="animar-entrada mx-auto w-full max-w-2xl [animation-delay:120ms]">
@@ -149,15 +152,6 @@ export default function Home() {
               sizes="(max-width: 1024px) 90vw, 52vw"
               className="hero-imagen h-auto w-full object-contain"
             />
-            <figcaption className="mx-auto mt-2 flex max-w-xs flex-col items-center gap-3 text-center text-[10px] uppercase tracking-[0.2em] text-stone-400">
-              <span className="flex w-full gap-1">
-                <span className="h-0.5 flex-1 bg-chile" />
-                <span className="h-0.5 flex-1 bg-maiz" />
-                <span className="h-0.5 flex-1 bg-verde" />
-                <span className="h-0.5 flex-1 bg-cielo" />
-              </span>
-              Voz · CoDi · API de pey
-            </figcaption>
           </figure>
         </section>
 
@@ -185,7 +179,7 @@ export default function Home() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <span
-                    className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 bg-card font-display text-lg font-semibold ${paso.borde} ${paso.acento}`}
+                    className={`font-display text-4xl font-semibold leading-none ${paso.acento}`}
                   >
                     {paso.numero}
                   </span>
@@ -257,26 +251,61 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="rounded-[2rem] bg-verde px-8 py-10 text-crema sm:px-12 sm:py-14">
-          <div className="flex max-w-3xl flex-col items-start gap-5">
-            <span className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em] text-maiz">
-              <span className="h-px w-8 bg-maiz/60" />
-              Modo contingencia
-            </span>
-            <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-              Se cayó el internet del mercado. El puesto sigue cobrando.
-            </h2>
-            <p className="text-sm leading-relaxed text-crema/85">
-              Los cobros en efectivo se guardan en el dispositivo y, al volver
-              la conexión, se sincronizan y se genera automáticamente la
-              bitácora de falla. Sin perder trazabilidad.
-            </p>
-            <Link
-              href="/puesto"
-              className="mt-2 rounded-full border border-crema/40 px-5 py-2.5 text-sm font-semibold text-crema transition hover:bg-crema hover:text-tinta"
-            >
-              Verlo en el puesto →
-            </Link>
+        <section className="relative overflow-hidden rounded-[2rem] bg-verde px-8 py-10 text-crema sm:px-12 sm:py-14">
+          <div
+            aria-hidden
+            className="absolute -right-16 -top-20 h-72 w-72 rounded-full bg-maiz/20 blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-chile/20 blur-3xl"
+          />
+          <div aria-hidden className="absolute inset-x-0 top-0 flex h-1">
+            <span className="flex-1 bg-chile" />
+            <span className="flex-1 bg-maiz" />
+            <span className="flex-1 bg-crema" />
+            <span className="flex-1 bg-cielo" />
+          </div>
+
+          <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-center">
+            <div className="flex flex-col items-start gap-5">
+              <span className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em] text-maiz">
+                <span className="h-px w-8 bg-maiz/70" />
+                Modo contingencia
+              </span>
+              <h2 className="max-w-xl font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+                Se cayó el internet del mercado. El puesto sigue{" "}
+                <span className="italic text-maiz">cobrando</span>.
+              </h2>
+              <p className="max-w-2xl text-sm leading-relaxed text-crema/85">
+                Los cobros en efectivo se guardan en el dispositivo y, al volver
+                la conexión, se sincronizan y se genera automáticamente la
+                bitácora de falla. Sin perder trazabilidad.
+              </p>
+              <Link
+                href="/puesto"
+                className="mt-1 rounded-full bg-maiz px-5 py-2.5 text-sm font-semibold text-tinta transition hover:-translate-y-0.5 hover:bg-crema"
+              >
+                Verlo en el puesto →
+              </Link>
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-2xl border border-crema/20 bg-crema/10 p-5 backdrop-blur-sm">
+              {CONTINGENCIA.map((paso) => (
+                <div
+                  key={paso.numero}
+                  className="flex items-center gap-3 rounded-xl bg-tinta/15 px-4 py-3"
+                >
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${paso.color}`} />
+                  <span className="font-mono text-[10px] text-maiz">
+                    {paso.numero}
+                  </span>
+                  <span className="text-sm font-semibold text-crema">
+                    {paso.texto}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       </main>
